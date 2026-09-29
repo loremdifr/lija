@@ -1,0 +1,151 @@
+package tokenization;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Set;
+
+public class Lexer{
+
+	private enum State {
+		START,
+		IN_SYMBOL,
+		IN_STRING,
+		IN_COMMENTS,
+	};
+
+	private State state;
+	private ArrayList<String> lines;
+
+	private String buffer; //content of the currently parsed token
+	private ArrayList<Token> tokens;
+
+	private int current_line;
+	private int current_pos;
+	private int token_line;
+	private int token_pos;
+
+	final private Set delimiters = Set.of(
+		'\t', '\r', '\n', ' ', '[', ']', '(', ')', '\'', ',',
+		'"', ';', '{', '}'
+	);
+
+	public Lexer(String input){
+
+		this.lines = new ArrayList<String>(
+			Arrays.stream(input.split("\n")).toList()
+		);
+		this.current_line = 0;
+		this.current_pos  = 0;
+		this.token_line   = 0;
+		this.token_pos    = 0;
+		this.state        = State.START;
+		this.buffer       = "";
+		this.tokens       = new ArrayList<Token>();
+	}
+
+	public void submit_buffer(TokenType token_type){
+		if(buffer.isEmpty()) return;
+		tokens.add(new Token(
+			buffer,
+			token_type,
+			new SourcePos(token_line, token_pos),
+			new SourcePos(current_line, current_pos)
+		));
+		buffer = ""; //Reset buffer
+		token_line = current_line;
+		token_pos = current_pos;
+	}
+
+	private void tokenize_line(String line){
+		var length = line.length();
+		while(current_pos < length){
+			var curr_char = line.charAt(current_pos);
+			switch(this.state){
+				case START -> {
+					switch(curr_char){
+						case '\t','\f','\n','\r',' ',',' -> {
+						}
+						case '"' -> {
+							this.buffer += curr_char;
+							state = State.IN_STRING;
+						}
+						case ';' -> {
+							this.buffer += curr_char;
+							state = State.IN_COMMENTS;
+						}
+						case '(' -> {
+							this.buffer += curr_char;
+							this.submit_buffer(TokenType.OPEN_PARENS);
+						}
+						case ')' -> {
+							this.buffer += curr_char;
+							this.submit_buffer(TokenType.CLOSE_PARENS);
+						}
+						default -> {
+							this.buffer += curr_char;
+							state = State.IN_SYMBOL;
+						}
+					};
+					token_pos = current_pos;
+					current_pos++;
+				}
+
+				case State.IN_SYMBOL -> {
+					if(this.delimiters.contains(curr_char)){
+						this.submit_buffer(TokenType.SYMBOL);
+						state = State.START;
+					}else{
+						this.buffer += curr_char;
+						current_pos++;
+					}
+				}
+
+				case State.IN_STRING -> {
+					this.buffer += curr_char;
+					current_pos++;
+					if(curr_char == '"'){
+						this.submit_buffer(TokenType.STRING);
+						this.state = State.START;
+					}
+				}
+
+				case State.IN_COMMENTS -> {
+					if(curr_char == '\n'){
+						this.submit_buffer(TokenType.COMMENT);
+						this.state = State.START;
+					}else{
+						this.buffer += curr_char;
+						current_pos++;
+					}
+				}
+			}
+		}
+	}
+
+	public ArrayList<Token> tokenize(){
+		tokens.clear();
+
+		while(!lines.isEmpty()){
+			current_line++;
+			current_pos = 0;
+			token_line = current_line;
+			token_pos = current_pos;
+
+			var line = lines.removeFirst();
+			tokenize_line(line);
+		}
+
+		//if we don't do this we risk skipping the last one!
+		switch(state) {
+			case State.IN_SYMBOL   -> submit_buffer(TokenType.SYMBOL);
+			case State.IN_COMMENTS -> submit_buffer(TokenType.COMMENT);
+			case State.IN_STRING   -> submit_buffer(TokenType.STRING);
+			case State.START       -> {}
+			default -> throw new IllegalArgumentException("syntax error");
+		};
+
+		return tokens;
+	}
+
+
+}
