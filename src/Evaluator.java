@@ -1,4 +1,4 @@
-import exceptions.InvalidSymbolException;
+import exceptions.SyntaxErrorException;
 import types.*;
 
 public class Evaluator{
@@ -6,12 +6,12 @@ public class Evaluator{
 	public LispType evaluate(
 		LispType lisp_type,
 		Env env
-	) throws InvalidSymbolException{
+	) throws SyntaxErrorException{
 		return switch(lisp_type){
 			case LispSymbolType s -> env.get(s);
 			case LispListType l when l.isEmpty() -> l;
 			case LispListType l
-			when l.getFirst() instanceof LispKeywordType k
+			when l.getFirst() instanceof LispReservedWordType k
 			&& k.value() == Keyword.VAR -> {
 				l.popFront(); //remove the first
 				final var a = l.popFront();
@@ -20,17 +20,24 @@ public class Evaluator{
 					env.defineSymbol(symbol, b);
 					yield new LispTrueType(a.token());
 				}
-				//TODO: need a syntax error for this?
-				throw new IllegalArgumentException("can only define a symbol");
+				throw new SyntaxErrorException(
+					"The first argument of `var` should be a Symbol.",
+					a.token().from(),
+					a.token().to()
+				);
 			}
 			case LispListType l
-			when l.getFirst() instanceof LispKeywordType k -> {
-				//TODO:
-				throw new IllegalArgumentException("Keyword Not Implemented yet!");
+			when l.getFirst() instanceof LispReservedWordType k -> {
+				//TODO: implement
+				throw new SyntaxErrorException(
+					"This is an unimplemented reserved keyword, you can't use it. sorry!",
+					k.token().from(),
+					k.token().to()
+				);
 			}
 			case LispListType l -> {
 				//evaluate
-				l = l.map(ltype -> evaluate(ltype, env));
+				l = l.map(l_type -> evaluate(l_type, env));
 				if(l.getFirst() instanceof LispFunctionType first){
 					yield first.apply(
 						l.exceptTheFirstOne(),

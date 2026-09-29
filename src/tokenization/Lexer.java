@@ -14,24 +14,26 @@ public class Lexer{
 	};
 
 	private State state;
-	private ArrayList<String> lines;
+	final private ArrayList<String> lines;
 
-	private String buffer; //content of the currently parsed token
-	private ArrayList<Token> tokens;
+	//tokens
+	private StringBuilder buffer; //content of the currently parsed token
+	final private ArrayList<Token> tokens;
 
 	private int current_line;
 	private int current_pos;
 	private int token_line;
 	private int token_pos;
 
-	final private Set delimiters = Set.of(
+	//TODO: these sets of symbols are all over the code
+	final private Set<Character> delimiters = Set.of(
 		'\t', '\r', '\n', ' ', '[', ']', '(', ')', '\'', ',',
 		'"', ';', '{', '}'
 	);
 
 	public Lexer(String input){
 
-		this.lines = new ArrayList<String>(
+		this.lines = new ArrayList<>(
 			Arrays.stream(input.split("\n")).toList()
 		);
 		this.current_line = 0;
@@ -39,19 +41,21 @@ public class Lexer{
 		this.token_line   = 0;
 		this.token_pos    = 0;
 		this.state        = State.START;
-		this.buffer       = "";
-		this.tokens       = new ArrayList<Token>();
+		this.buffer       = new StringBuilder();
+		this.tokens       = new ArrayList<>();
 	}
 
 	public void submit_buffer(TokenType token_type){
 		if(buffer.isEmpty()) return;
-		tokens.add(new Token(
-			buffer,
-			token_type,
-			new SourcePos(token_line, token_pos),
-			new SourcePos(current_line, current_pos)
-		));
-		buffer = ""; //Reset buffer
+		if(token_type != TokenType.COMMENT){
+			tokens.add(new Token(
+				buffer.toString(),
+				token_type,
+				new SourcePos(token_line, token_pos),
+				new SourcePos(current_line, current_pos)
+			));
+		}
+		buffer = new StringBuilder(); //Reset buffer
 		token_line = current_line;
 		token_pos = current_pos;
 	}
@@ -66,23 +70,23 @@ public class Lexer{
 						case '\t','\f','\n','\r',' ',',' -> {
 						}
 						case '"' -> {
-							this.buffer += curr_char;
+							buffer.append(curr_char);
 							state = State.IN_STRING;
 						}
-						case ';' -> {
-							this.buffer += curr_char;
+						case ';' -> { //TODO: use // instead
+							buffer.append(curr_char);
 							state = State.IN_COMMENTS;
 						}
 						case '(' -> {
-							this.buffer += curr_char;
+							buffer.append(curr_char);
 							this.submit_buffer(TokenType.OPEN_PARENS);
 						}
 						case ')' -> {
-							this.buffer += curr_char;
+							buffer.append(curr_char);
 							this.submit_buffer(TokenType.CLOSE_PARENS);
 						}
 						default -> {
-							this.buffer += curr_char;
+							buffer.append(curr_char);
 							state = State.IN_SYMBOL;
 						}
 					};
@@ -95,13 +99,13 @@ public class Lexer{
 						this.submit_buffer(TokenType.SYMBOL);
 						state = State.START;
 					}else{
-						this.buffer += curr_char;
+						buffer.append(curr_char);
 						current_pos++;
 					}
 				}
 
 				case State.IN_STRING -> {
-					this.buffer += curr_char;
+					buffer.append(curr_char);
 					current_pos++;
 					if(curr_char == '"'){
 						this.submit_buffer(TokenType.STRING);
@@ -114,7 +118,7 @@ public class Lexer{
 						this.submit_buffer(TokenType.COMMENT);
 						this.state = State.START;
 					}else{
-						this.buffer += curr_char;
+						buffer.append(curr_char);
 						current_pos++;
 					}
 				}

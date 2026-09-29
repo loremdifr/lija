@@ -1,4 +1,5 @@
 import exceptions.MissingCloseParensException;
+import exceptions.SyntaxErrorException;
 import tokenization.Lexer;
 import tokenization.Token;
 import tokenization.TokenType;
@@ -11,37 +12,38 @@ import java.util.Set;
 public class Reader{
 
 	private List<Token> tokens;
-	private int position;
+	private int token_index;
 
 	public Reader(){
-		this.position = 0;
+		this.token_index = 0;
 		this.tokens = new ArrayList<>();
 	}
 
 	public ArrayList<LispType> readString(String str){
-		this.position = 0;
-		var lexer = new Lexer(str);
-		this.tokens = lexer.tokenize();
+		token_index = 0;
+		tokens      = new Lexer(str).tokenize();
+
+		//parse tokens
 		var types_list = new ArrayList<LispType>();
-		while(this.position < tokens.size()){
-			types_list.add(this.read_form());
+		while(token_index < tokens.size()){
+			types_list.add(read_form());
 		}
 		return types_list;
 	}
 
 	private Token next(){
-		return tokens.get(position++);
+		return tokens.get(token_index++);
 	}
 
 	private Token peek(){
-		return tokens.get(position);
+		return tokens.get(token_index);
 	}
 
 	private Token prev(){
-		return tokens.get(Math.max(0, position-1));
+		return tokens.get(Math.max(0, token_index-1));
 	}
 
-	private LispType read_form() throws MissingCloseParensException{
+	private LispType read_form() throws SyntaxErrorException{
 		var curr_token = this.peek();
 		if(curr_token.type() == TokenType.OPEN_PARENS){
 			return this.read_list();
@@ -49,11 +51,11 @@ public class Reader{
 		return this.read_atom();
 	}
 
-	private LispListType read_list() throws MissingCloseParensException{
+	private LispListType read_list() throws SyntaxErrorException{
 		this.next(); //skip open parens
 		var list = new LispListType(this.peek());
 		while(true){
-			if(this.position >= tokens.size()){
+			if(this.token_index >= tokens.size()){
 				throw new MissingCloseParensException(
 					this.prev().from(), this.prev().to()
 				);
@@ -76,8 +78,8 @@ public class Reader{
 			case "nil"   -> new LispNilType(curr_token);
 			case "true"  -> new LispTrueType(curr_token);
 			case "false" -> new LispFalseType(curr_token);
-			case "var"   -> new LispKeywordType(curr_token, Keyword.VAR);
-			case "func"  -> new LispKeywordType(curr_token, Keyword.FUNC);
+			case "var"   -> new LispReservedWordType(curr_token, Keyword.VAR);
+			case "func"  -> new LispReservedWordType(curr_token, Keyword.FUNC);
 			case String s when isInteger(s) -> new LispIntegerType(curr_token);
 			case String s when isFloat(s)   -> new LispFloatType(curr_token);
 			case String s when isString(s)  -> new LispStringType(curr_token);

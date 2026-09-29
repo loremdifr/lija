@@ -2,9 +2,9 @@ package types;
 
 import tokenization.Token;
 
-public class LispKeywordType extends LispAtomType<Keyword>{
+public class LispReservedWordType extends LispAtomType<Keyword>{
 
-	public LispKeywordType(Token token, Keyword keyword){
+	public LispReservedWordType(Token token, Keyword keyword){
 		super(token, keyword);
 		assert(token.str().equals(keyword.getExpectedToken()));
 	}

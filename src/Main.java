@@ -4,6 +4,7 @@ import exceptions.SyntaxErrorException;
 import types.*;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Scanner;
 
 public class Main{
@@ -16,39 +17,48 @@ public class Main{
 			System.out.print("$repl> ");
 			String in = scanner.nextLine();
 			if(in.startsWith("exit")) return;
-			var out = read_eval_print(in, rep_env);
-			System.out.println(out);
-
+			read_eval_print(in, rep_env);
 		}
 	}
 
-	public static String read_eval_print(String in, Env repl_env){
+	public static void read_eval_print(String in, Env repl_env){
 		try{
 			var ast = new Reader().readString(in);
 			var evaluated_ast = ast.stream().map(
 				lisp_type -> new Evaluator()
 					.evaluate(lisp_type, repl_env)
 			).toList();
-			return new Printer().printString(
+			final var out = new Printer().printString(
 				new ArrayList<>(evaluated_ast)
 			);
+			System.out.println(out);
 		}catch(SyntaxErrorException e){
-			// ExceptionFormatter() ?
-			System.err.println("error @ %d:%d: %s".formatted(
+			// TODO: do we want a class like ExceptionFormatter  to handle this..?
+			// TODO: we should make sure we print the surrounding context
+			final var lines = Arrays.stream(in.split("\n")).toList();
+			final var line  = lines.get(e.getFrom().line() - 1);
+
+			//error highlight
+			final var in_same_line = e.getTo().column() == e.getFrom().column();
+			final var cols_before  = e.getFrom().column();
+			final var cols_after   = in_same_line
+				? e.getTo().column() - cols_before
+				: line.length() - cols_before;
+
+			System.err.printf(
+				"error @ %d:%d: %s\n",
 				e.getFrom().line(),
 				e.getFrom().column(),
 				e.getMessage()
-			));
-			//TODO: print the actual line here instead of the full input
-			System.err.println(in);
-			final var cols_before = e.getFrom().column();
-			final var cols_after  = e.getTo().column() - cols_before;
-			var annotation = new StringBuilder("");
-			annotation.append(" ".repeat(cols_before));
-			annotation.append("^");
-			annotation.append("~".repeat(cols_after));
-			System.err.println(annotation.toString());
-			return "";
+			);
+
+			System.err.println(line);
+			System.err.printf(
+				"%s^%s\n",
+				" ".repeat(cols_before),
+				"~".repeat(cols_after - 1)
+			);
+			System.out.println(); //TODO: it gets stuck without this, why.?
 		}
 	}
 
