@@ -29,10 +29,10 @@ public class LispListType extends LispType{
 
 	public LispType getFirst(){ return list.getFirst(); }
 
-	public LispListType exceptTheFirstOne(){
+	public List<LispType> exceptTheFirstOne(){
 		var new_list = this.list;
 		new_list.removeFirst();
-		return new LispListType(this.token(), new_list);
+		return new_list;
 	}
 
 	@Override

@@ -40,12 +40,13 @@ public class Evaluator{
 				l = l.map(l_type -> evaluate(l_type, env));
 				if(l.getFirst() instanceof LispFunctionType first){
 					yield first.apply(
-						l.exceptTheFirstOne(),
-						env
-					);
-				}else{
-					yield l;
+						env,
+						first.token(),
+						//wild ass syntax tbh:
+						l.exceptTheFirstOne().toArray(LispType[]::new)
+				);
 				}
+				yield l;
 			}
 			default -> lisp_type;
 		};

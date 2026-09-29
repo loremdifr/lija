@@ -11,8 +11,8 @@ public class LispFunctionType extends LispAtomType<LambdaFunction>{
 		super(token, value);
 	}
 
-	public LispType apply(LispListType args, Env env){
-		return value.call(args, env);
+	public LispType apply(Env env, Token token, LispType... args){
+		return value.call(env, token, args);
 	}
 
 	@Override

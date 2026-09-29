@@ -6,6 +6,8 @@ import types.*;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Scanner;
+import java.util.function.Consumer;
+import java.util.function.Function;
 
 public class Main{
 
@@ -64,85 +66,89 @@ public class Main{
 
 	public static Env init_env(){
 		var initial_env = new Env(null);
-		//TODO: perhaps static?
-		initial_env.defineCoreFunction("+", (fn_args, _) -> {
-			final var a = fn_args.popFront();
-			final var b = fn_args.popFront();
-			if(a instanceof LispIntegerType a_int
-			&& b instanceof LispIntegerType b_int){
-				//TODO: merge tokens somehow
-				return new LispIntegerType(
-					a.token(),
-					a_int.value() + b_int.value()
-				);
+
+		//core functions
+		//TODO: we probably want to move this to a separate file
+		//TODO: a lot of repeated code here..
+
+		//addition
+		initial_env.defineCoreFunction("+", (_, token, fn_args) -> {
+			if(fn_args.length == 0) return new LispIntegerType(token,0);
+			var result = 0.0f;
+			for(int i = 0; i < fn_args.length; i++){
+				final var val = lisp_type_to_float(fn_args[i]);
+				if(i == 0){
+					result = val;
+				}else{
+					result += val;
+				}
 			}
-			if(a instanceof LispFloatType a_float
-			&& b instanceof LispFloatType b_float){
-				return new LispFloatType(
-					a.token(),
-					a_float.value() + b_float.value()
-				);
-			}
-			//TODO: we need to allow for implicit conversion
-			//      for example int and float params should result in float
-			throw new IllegalArgumentException("operands not compatible");
+			return result == (int)result
+				? new LispIntegerType(token, (int)result)
+				: new LispFloatType(token, result);
 		});
 
-		initial_env.defineCoreFunction("-", (fn_args, _) -> {
-			final var a = fn_args.popFront();
-			final var b = fn_args.popFront();
-			if(a instanceof LispIntegerType a_int
-			&& b instanceof LispIntegerType b_int){
-				return new LispIntegerType(
-					a.token(),
-					a_int.value() - b_int.value());
+		//substraction
+		initial_env.defineCoreFunction("-", (_, token, fn_args) -> {
+			if(fn_args.length == 0) return new LispIntegerType(token,0);
+			var result = 0.0f;
+			for(int i = 0; i < fn_args.length; i++){
+				final var val = lisp_type_to_float(fn_args[i]);
+				if(i == 0){
+					result = val;
+				}else{
+					result -= val;
+				}
 			}
-			if(a instanceof LispFloatType a_float
-			&& b instanceof LispFloatType b_float){
-				return new LispFloatType(
-					a.token(),
-					a_float.value() - b_float.value());
-			}
-			throw new IllegalArgumentException("operands not compatible");
+			return result == (int)result
+				? new LispIntegerType(token, (int)result)
+				: new LispFloatType(token, result);
 		});
 
-		initial_env.defineCoreFunction("*", (fn_args, _) -> {
-			final var a = fn_args.popFront();
-			final var b = fn_args.popFront();
-			if(a instanceof LispIntegerType a_int
-			&& b instanceof LispIntegerType b_int){
-				return new LispIntegerType(
-					a.token(),
-					a_int.value() * b_int.value());
+		//mult
+		initial_env.defineCoreFunction("*", (_, token, fn_args) -> {
+			if(fn_args.length == 0) return new LispIntegerType(token,0);
+			var result = 0.0f;
+			for(int i = 0; i < fn_args.length; i++){
+				final var val = lisp_type_to_float(fn_args[i]);
+				if(i == 0){
+					result = val;
+				}else{
+					result *= val;
+				}
 			}
-			if(a instanceof LispFloatType a_float
-			&& b instanceof LispFloatType b_float){
-				return new LispFloatType(
-					a.token(),
-					a_float.value() * b_float.value());
-			}
-			throw new IllegalArgumentException("operands not compatible");
+			return result == (int)result
+				? new LispIntegerType(token, (int)result)
+				: new LispFloatType(token, result);
 		});
 
-		initial_env.defineCoreFunction("/", (fn_args, _) -> {
-			final var a = fn_args.popFront();
-			final var b = fn_args.popFront();
-			if(a instanceof LispIntegerType a_int
-			&& b instanceof LispIntegerType b_int){
-				return new LispIntegerType(
-					a.token(),
-					a_int.value() / b_int.value());
+		//div
+		initial_env.defineCoreFunction("/", (_, token, fn_args) -> {
+			if(fn_args.length == 0) return new LispIntegerType(token,0);
+			var result = 0.0f;
+			for(int i = 0; i < fn_args.length; i++){
+				final var val = lisp_type_to_float(fn_args[i]);
+				if(i == 0){
+					result = val;
+				}else{
+					result /= val;
+				}
 			}
-			if(a instanceof LispFloatType a_float
-			&& b instanceof LispFloatType b_float){
-				return new LispFloatType(
-					a.token(),
-					a_float.value() / b_float.value());
-			}
-			throw new IllegalArgumentException("operands not compatible");
+			return result == (int)result
+				? new LispIntegerType(token, (int)result)
+				: new LispFloatType(token, result);
 		});
 
 		return initial_env;
 	}
+
+	public static float lisp_type_to_float(LispType lisp_type) {
+		return switch(lisp_type){
+			case LispIntegerType lit -> (float)lit.value();
+			case LispFloatType lft   -> lft.value();
+			case LispTrueType _      -> 1.0f;
+			default -> 0.0f;
+		};
+	};
 
 }
