@@ -2,15 +2,15 @@ package types;
 
 import tokenization.Token;
 
-public class LispNilType extends LispAtomType<Void>{
+public class LispNullType extends LispAtomType<Void>{
 
-	public LispNilType(Token token){
+	public LispNullType(Token token){
 		super(token, null);
 	}
 
 	@Override
 	public String toString(){
-		return "nil";
+		return "null";
 	}
 
 }

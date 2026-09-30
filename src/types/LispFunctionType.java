@@ -17,6 +17,6 @@ public class LispFunctionType extends LispAtomType<LambdaFunction>{
 
 	@Override
 	public String toString(){
-		return "lambda"; //TODO: not sure about this...
+		return ReservedWord.FUNC.toString();
 	}
 }

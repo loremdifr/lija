@@ -1,11 +1,15 @@
 package types;
 
-public enum Keyword{
-	VAR("var"), FUNC("func");
+public enum ReservedWord{
+	VAR("var"),
+	SCOPE("scope"),
+	FUNC("func"),
+	IF("if"),
+	DO("do");
 
 	final private String expected_token;
 
-	Keyword(String expected_token){
+	ReservedWord(String expected_token){
 		this.expected_token = expected_token;
 	}
 

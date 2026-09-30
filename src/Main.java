@@ -1,13 +1,9 @@
-import exceptions.InvalidSymbolException;
-import exceptions.MissingCloseParensException;
 import exceptions.SyntaxErrorException;
 import types.*;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Scanner;
-import java.util.function.Consumer;
-import java.util.function.Function;
 
 public class Main{
 
@@ -68,76 +64,10 @@ public class Main{
 		var initial_env = new Env(null);
 
 		//core functions
-		//TODO: we probably want to move this to a separate file
-		//TODO: a lot of repeated code here..
-
-		//addition
-		initial_env.defineCoreFunction("+", (_, token, fn_args) -> {
-			if(fn_args.length == 0) return new LispIntegerType(token,0);
-			var result = 0.0f;
-			for(int i = 0; i < fn_args.length; i++){
-				final var val = lisp_type_to_float(fn_args[i]);
-				if(i == 0){
-					result = val;
-				}else{
-					result += val;
-				}
-			}
-			return result == (int)result
-				? new LispIntegerType(token, (int)result)
-				: new LispFloatType(token, result);
-		});
-
-		//substraction
-		initial_env.defineCoreFunction("-", (_, token, fn_args) -> {
-			if(fn_args.length == 0) return new LispIntegerType(token,0);
-			var result = 0.0f;
-			for(int i = 0; i < fn_args.length; i++){
-				final var val = lisp_type_to_float(fn_args[i]);
-				if(i == 0){
-					result = val;
-				}else{
-					result -= val;
-				}
-			}
-			return result == (int)result
-				? new LispIntegerType(token, (int)result)
-				: new LispFloatType(token, result);
-		});
-
-		//mult
-		initial_env.defineCoreFunction("*", (_, token, fn_args) -> {
-			if(fn_args.length == 0) return new LispIntegerType(token,0);
-			var result = 0.0f;
-			for(int i = 0; i < fn_args.length; i++){
-				final var val = lisp_type_to_float(fn_args[i]);
-				if(i == 0){
-					result = val;
-				}else{
-					result *= val;
-				}
-			}
-			return result == (int)result
-				? new LispIntegerType(token, (int)result)
-				: new LispFloatType(token, result);
-		});
-
-		//div
-		initial_env.defineCoreFunction("/", (_, token, fn_args) -> {
-			if(fn_args.length == 0) return new LispIntegerType(token,0);
-			var result = 0.0f;
-			for(int i = 0; i < fn_args.length; i++){
-				final var val = lisp_type_to_float(fn_args[i]);
-				if(i == 0){
-					result = val;
-				}else{
-					result /= val;
-				}
-			}
-			return result == (int)result
-				? new LispIntegerType(token, (int)result)
-				: new LispFloatType(token, result);
-		});
+		var core_namespace = new LispCoreNamespace();
+		for(var def : core_namespace.defs().entrySet()){
+			initial_env.defineCoreFunction(def.getKey(), def.getValue());
+		}
 
 		return initial_env;
 	}

@@ -3,7 +3,9 @@ package types;
 import tokenization.Token;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.function.Function;
 
 public class LispListType extends LispType{
@@ -19,20 +21,25 @@ public class LispListType extends LispType{
 		this.list.addAll(lisp_types);
 	}
 
+	public LispListType(Token token, LispType[] lisp_types){
+		this(token);
+		Collections.addAll(this.list, lisp_types);
+	}
+
 	public void push(LispType value){
 		this.list.add(value);
 	}
 
-	public LispType popFront(){
+	public LispType popFront() throws NoSuchElementException{
 		return this.list.removeFirst();
 	}
 
 	public LispType getFirst(){ return list.getFirst(); }
 
-	public List<LispType> exceptTheFirstOne(){
+	public LispListType exceptTheFirstOne(){
 		var new_list = this.list;
 		new_list.removeFirst();
-		return new_list;
+		return new LispListType(token, new_list);
 	}
 
 	@Override
@@ -53,5 +60,14 @@ public class LispListType extends LispType{
 
 	public boolean isEmpty(){
 		return list.isEmpty();
+	}
+
+	public LispType[] toArray(){
+		//wild ass syntax..
+		return this.list.toArray(LispType[]::new);
+	}
+
+	public int size(){
+		return this.list.size();
 	}
 }

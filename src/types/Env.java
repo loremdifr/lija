@@ -1,6 +1,7 @@
 package types;
 
 import exceptions.InvalidSymbolException;
+import exceptions.SyntaxErrorException;
 import tokenization.SourcePos;
 import tokenization.Token;
 import tokenization.TokenType;
@@ -16,15 +17,39 @@ public class Env{
 		super();
 		this.outer = outer;
 		this.defs = new HashMap<>();
+	}
 
+	public Env(
+		Env outer,
+		LispListType params,
+		LispListType args
+	) throws SyntaxErrorException{
+		this(outer);
+
+		// bind the params to args
+		while(!params.isEmpty()){
+			if(params.getFirst() instanceof LispSymbolType _){
+				final var symbol = (LispSymbolType) params.popFront();
+				final var value = args.isEmpty()
+					? new LispNullType(symbol.token()) : args.popFront();
+				defineSymbol(symbol, value);
+			}else{
+				throw new SyntaxErrorException(
+					"This should be a Symbol.",
+					params.getFirst().token().from(),
+					params.getFirst().token().to()
+				);
+			}
+		}
 	}
 
 	public void defineSymbol(
 		LispSymbolType symbol,
-		LispType type
+		LispType value
 	){
-		this.defs.put(symbol, type);
+		this.defs.put(symbol, value);
 	}
+
 
 	public void defineFunction(
 		LispSymbolType symbol,

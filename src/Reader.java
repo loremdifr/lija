@@ -75,11 +75,16 @@ public class Reader{
 		var token_str = curr_token.str();
 
 		return switch(token_str){
-			case "nil"   -> new LispNilType(curr_token);
+			case "nil"   -> new LispNullType(curr_token);
 			case "true"  -> new LispTrueType(curr_token);
 			case "false" -> new LispFalseType(curr_token);
-			case "var"   -> new LispReservedWordType(curr_token, Keyword.VAR);
-			case "func"  -> new LispReservedWordType(curr_token, Keyword.FUNC);
+			//TODO: can we infer these automatically somehow?
+			case "var"   -> new LispReservedWordType(curr_token, ReservedWord.VAR);
+			case "scope" -> new LispReservedWordType(curr_token, ReservedWord.SCOPE);
+			case "func"  -> new LispReservedWordType(curr_token, ReservedWord.FUNC);
+			case "do"    -> new LispReservedWordType(curr_token, ReservedWord.DO);
+			case "if"    -> new LispReservedWordType(curr_token, ReservedWord.IF);
+			/////////
 			case String s when isInteger(s) -> new LispIntegerType(curr_token);
 			case String s when isFloat(s)   -> new LispFloatType(curr_token);
 			case String s when isString(s)  -> new LispStringType(curr_token);
