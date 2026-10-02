@@ -34,7 +34,7 @@ public class Main{
 			// TODO: do we want a class like ExceptionFormatter  to handle this..?
 			// TODO: we should make sure we print the surrounding context
 			final var lines = Arrays.stream(in.split("\n")).toList();
-			final var line  = lines.get(Math.max(0, e.getFrom().line() - 1));
+			final var line  = lines.get(Math.max(0, e.getFrom().line()));
 
 			//error highlight
 			final var in_same_line = e.getTo().line() == e.getFrom().line();
@@ -57,7 +57,7 @@ public class Main{
 			System.err.printf(
 				"%s^%s\n",
 				" ".repeat(cols_before),
-				"~".repeat(Math.max(0, cols_after - 1))
+				"~".repeat(Math.max(0, cols_after))
 			);
 			System.out.println(); //TODO: it gets stuck without this, why.?
 		}

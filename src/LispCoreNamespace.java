@@ -1,6 +1,7 @@
 import exceptions.MissingArgumentException;
 import exceptions.SyntaxErrorException;
 import exceptions.TypeMismatchException;
+import tokenization.Token;
 import types.*;
 
 public class LispCoreNamespace extends LispNamespace{
@@ -134,28 +135,68 @@ public class LispCoreNamespace extends LispNamespace{
 
 		// ==
 		this.defs.put("==", (_, token, fn_args) -> {
-			if(fn_args.length < 2){
-				throw new MissingArgumentException(
-					"==", 2, fn_args.length,
-					token.from(),
-					token.to()
-				);
-			}
+			require_args(2, fn_args.length, "==", token);
 			for(int i = 1; i < fn_args.length; i++){
-				if(!fn_args[0].equals(fn_args[1])){
+				if(fn_args[i] instanceof NumericType a
+				&& fn_args[i - 1] instanceof NumericType b){
+					if(!a.equal_to(b)) return new FalseType(token);
+				}else{
 					return new FalseType(token);
 				}
 			}
 			return new TrueType(token);
 		});
+
 		// !=
-//		this.defs.put("!=", (_, token, fn_args) -> {
-//		});
+		this.defs.put("!=", (env, token, fn_args) -> {
+			require_args(2, fn_args.length, "!=", token);
+			final var equal_fn = this.defs.get("==");
+			final var result = equal_fn.call(env, token, fn_args);
+			return result instanceof TrueType
+				? new FalseType(token)
+				: new TrueType(token);
+		});
+
 		// <
+		this.defs.put("<", (_, token, fn_args) -> {
+			require_args(2, fn_args.length, "<", token);
+			for(int i = 1; i < fn_args.length; i++){
+				if(fn_args[i - 1] instanceof NumericType a
+				&& fn_args[i] instanceof NumericType b){
+					if(a.compareTo(b) >= 0) return new FalseType(token);
+				}
+			}
+			return new TrueType(token);
+		});
+
 		// >
 		// <=
 		// >=
 
+	}
+
+
+	private static void require_args(
+		int expected,
+		int received,
+		String fn_name,
+		Token token
+	) throws MissingArgumentException{
+		// TODO: when we throw this it seems to use the wrong token:
+		//       for example this line of code:
+		//       (var test 123) (!= test)
+		//	     throws like this:
+		// MissingArgument @ 0:0: Too few arguments for '!='. Expected 2, got 1.
+		// (var test 123) (!= test)
+		// ^
+		//       which makes no sense. It should throw at the != location.
+		if(received < expected){
+			throw new MissingArgumentException(
+				fn_name, expected, received,
+				token.from(),
+				token.to()
+			);
+		}
 	}
 
 

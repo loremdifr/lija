@@ -13,7 +13,7 @@ public class MissingArgumentException extends SyntaxErrorException{
 		SourcePos to
 	){
 		super(
-			"Too few arguments for '%s'. Expected %d, got %d".formatted(
+			"Too few arguments for '%s'. Expected %d, got %d.".formatted(
 				function_name,
 				expected_arg_count,
 				received_arg_count

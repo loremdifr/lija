@@ -1,17 +1,24 @@
 package types;
 
-public interface NumericType extends Comparable<NumericType>{
+public interface NumericType extends ComparableType{
 	Float toFloat();
 	Integer toInteger();
 
-	//TODO: This doesn't work...
-	default boolean equals(NumericType n){
-		return toFloat().equals(n.toFloat());
+	@Override
+	default boolean equal_to(ComparableType c){
+		return switch(c){
+			case NumericType n -> toFloat().equals(n.toFloat());
+			default -> false;
+		};
 	}
 
 	@Override
-	default int compareTo(NumericType n){
-		return Float.compare(toFloat(), n.toFloat());
+	default int compareTo(ComparableType c){
+		return switch(c){
+			case NumericType n -> Float.compare(toFloat(), n.toFloat());
+			default -> 0;
+		};
+
 	}
 
 }
