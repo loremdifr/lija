@@ -44,7 +44,10 @@ public class Main{
 				: line.length() - cols_before;
 
 			System.err.printf(
-				"error @ %d:%d: %s\n",
+				"%s @ %d:%d: %s\n",
+				e.getClass()
+					.getSimpleName()
+					.replace("Exception", ""),
 				e.getFrom().line(),
 				e.getFrom().column(),
 				e.getMessage()
@@ -54,7 +57,7 @@ public class Main{
 			System.err.printf(
 				"%s^%s\n",
 				" ".repeat(cols_before),
-				"~".repeat(cols_after - 1)
+				"~".repeat(Math.max(0, cols_after - 1))
 			);
 			System.out.println(); //TODO: it gets stuck without this, why.?
 		}

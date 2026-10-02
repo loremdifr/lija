@@ -53,11 +53,16 @@ public class Reader{
 
 	private ListType read_list() throws SyntaxErrorException{
 		this.next(); //skip open parens
+		if(token_index >= tokens.size()){
+			throw new MissingCloseParensException(
+				prev().from(), prev().to()
+			);
+		}
 		var list = new ListType(this.peek());
 		while(true){
 			if(this.token_index >= tokens.size()){
 				throw new MissingCloseParensException(
-					this.prev().from(), this.prev().to()
+					list.token().from(), prev().to()
 				);
 			}
 			if(this.peek().type() == TokenType.CLOSE_PARENS){

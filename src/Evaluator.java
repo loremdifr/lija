@@ -105,9 +105,6 @@ public class Evaluator{
 				//evaluate all members
 				l = l.map(l_type -> evaluate(l_type, env));
 				//if the first one is a function apply it
-				//TODO: we need some sort of mechanism to know when an error comes from a token
-				//      and be able to map it to the value that originated it
-				///     i ithink we need to store the token in the exceptions instead maybe?
 				if(l.getFirst() instanceof FunctionType first){
 					yield first.apply(
 						env,
