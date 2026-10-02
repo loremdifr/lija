@@ -4,9 +4,9 @@ import tokenization.Token;
 
 import java.util.Objects;
 
-public class LispSymbolType extends LispAtomType<String>{
+public class SymbolType extends AtomType<String>{
 
-	public LispSymbolType(Token token){
+	public SymbolType(Token token){
 		super(token, token.str());
 	}
 
@@ -17,7 +17,7 @@ public class LispSymbolType extends LispAtomType<String>{
 
 	@Override
 	public boolean equals(Object o){
-		if(o instanceof LispSymbolType s){
+		if(o instanceof SymbolType s){
 			return s.value.equals(value);
 		}
 		return false;

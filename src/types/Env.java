@@ -10,7 +10,7 @@ import java.util.HashMap;
 
 public class Env{
 
-	final private HashMap<LispSymbolType, LispType> defs;
+	final private HashMap<SymbolType, BaseType> defs;
 	final private Env outer;
 
 	public Env(Env outer){
@@ -21,49 +21,48 @@ public class Env{
 
 	public Env(
 		Env outer,
-		LispListType params,
-		LispListType args
+		ListType params,
+		ListType args
 	) throws SyntaxErrorException{
 		this(outer);
 
 		// bind the params to args
-		while(!params.isEmpty()){
-			if(params.getFirst() instanceof LispSymbolType _){
-				final var symbol = (LispSymbolType) params.popFront();
-				final var value = args.isEmpty()
-					? new LispNullType(symbol.token()) : args.popFront();
+		for(int i = 0; i < params.size(); i++){
+			final var param = params.get(i);
+			final var value = args.get(i);
+			if(param instanceof SymbolType symbol){
 				defineSymbol(symbol, value);
 			}else{
 				throw new SyntaxErrorException(
 					"This should be a Symbol.",
-					params.getFirst().token().from(),
-					params.getFirst().token().to()
+					param.token().from(),
+					param.token().to()
 				);
 			}
 		}
 	}
 
 	public void defineSymbol(
-		LispSymbolType symbol,
-		LispType value
+		SymbolType symbol,
+		BaseType value
 	){
 		this.defs.put(symbol, value);
 	}
 
 
 	public void defineFunction(
-		LispSymbolType symbol,
+		SymbolType symbol,
 		LambdaFunction fn
 	){
 
-		this.defs.put(symbol, new LispFunctionType(symbol.token(), fn));
+		this.defs.put(symbol, new FunctionType(symbol.token(), fn));
 	}
 
 	public void defineCoreFunction(
 		String symbol,
 		LambdaFunction fn
 	){
-		defineFunction(new LispSymbolType(
+		defineFunction(new SymbolType(
 			new Token(
 				symbol,
 				TokenType.SYMBOL,
@@ -73,8 +72,8 @@ public class Env{
 		), fn);
 	}
 
-	public LispType get(
-		LispSymbolType key
+	public BaseType get(
+		SymbolType key
 	) throws InvalidSymbolException{
 		var curr_env = this;
 		while(curr_env != null){

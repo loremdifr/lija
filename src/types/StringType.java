@@ -4,9 +4,10 @@ import tokenization.SourcePos;
 import tokenization.Token;
 import tokenization.TokenType;
 
-public class LispStringType extends LispAtomType<String>{
+public class StringType extends AtomType<String>
+implements ContainerType{
 
-	public LispStringType(Token token){
+	public StringType(Token token){
 		super(
 			token,
 			token.str().trim()
@@ -26,11 +27,14 @@ public class LispStringType extends LispAtomType<String>{
 			;
 	}
 
-	public LispSymbolType toSymbol(){
+	public SymbolType toSymbol(){
 		final var new_token = token();
 		final var stripped_str = token.str().replace("\"", "");
 		final var from = new SourcePos(token.from().line(), token.from().column() + 1);
 		final var to = new SourcePos(token.to().line(), token.to().column() - 1);
-		return new LispSymbolType(new Token(stripped_str, TokenType.SYMBOL, from, to));
+		return new SymbolType(new Token(stripped_str, TokenType.SYMBOL, from, to));
 	}
+
+	@Override
+	public boolean isEmpty(){ return toString().isEmpty(); }
 }

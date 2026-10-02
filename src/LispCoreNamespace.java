@@ -1,4 +1,5 @@
-import tokenization.Token;
+import exceptions.SyntaxErrorException;
+import exceptions.TypeMismatchException;
 import types.*;
 
 public class LispCoreNamespace extends LispNamespace{
@@ -8,7 +9,7 @@ public class LispCoreNamespace extends LispNamespace{
 
 		//addition
 		this.defs.put("+", (_, token, fn_args) -> {
-			if(fn_args.length == 0) return new LispIntegerType(token,0);
+			if(fn_args.length == 0) return new IntegerType(token,0);
 			var result = 0.0f;
 			for(int i = 0; i < fn_args.length; i++){
 				final var val = lisp_type_to_float(fn_args[i]);
@@ -19,14 +20,14 @@ public class LispCoreNamespace extends LispNamespace{
 				}
 			}
 			return result == (int)result
-				? new LispIntegerType(token, (int)result)
-				: new LispFloatType(token, result);
+				? new IntegerType(token, (int)result)
+				: new FloatType(token, result);
 		});
 
 
 		//substraction
 		this.defs.put("-", (_, token, fn_args) -> {
-			if(fn_args.length == 0) return new LispIntegerType(token,0);
+			if(fn_args.length == 0) return new IntegerType(token,0);
 			var result = 0.0f;
 			for(int i = 0; i < fn_args.length; i++){
 				final var val = lisp_type_to_float(fn_args[i]);
@@ -37,13 +38,13 @@ public class LispCoreNamespace extends LispNamespace{
 				}
 			}
 			return result == (int)result
-				? new LispIntegerType(token, (int)result)
-				: new LispFloatType(token, result);
+				? new IntegerType(token, (int)result)
+				: new FloatType(token, result);
 		});
 
 		//mult
 		this.defs.put("*", (_, token, fn_args) -> {
-			if(fn_args.length == 0) return new LispIntegerType(token,0);
+			if(fn_args.length == 0) return new IntegerType(token,0);
 			var result = 0.0f;
 			for(int i = 0; i < fn_args.length; i++){
 				final var val = lisp_type_to_float(fn_args[i]);
@@ -54,13 +55,13 @@ public class LispCoreNamespace extends LispNamespace{
 				}
 			}
 			return result == (int)result
-				? new LispIntegerType(token, (int)result)
-				: new LispFloatType(token, result);
+				? new IntegerType(token, (int)result)
+				: new FloatType(token, result);
 		});
 
 		//div
 		this.defs.put("/", (_, token, fn_args) -> {
-			if(fn_args.length == 0) return new LispIntegerType(token,0);
+			if(fn_args.length == 0) return new IntegerType(token,0);
 			var result = 0.0f;
 			for(int i = 0; i < fn_args.length; i++){
 				final var val = lisp_type_to_float(fn_args[i]);
@@ -71,8 +72,8 @@ public class LispCoreNamespace extends LispNamespace{
 				}
 			}
 			return result == (int)result
-				? new LispIntegerType(token, (int)result)
-				: new LispFloatType(token, result);
+				? new IntegerType(token, (int)result)
+				: new FloatType(token, result);
 		});
 
 		//print
@@ -93,12 +94,17 @@ public class LispCoreNamespace extends LispNamespace{
 	}
 
 
-	private static float lisp_type_to_float(LispType lisp_type) {
+	private static float lisp_type_to_float(BaseType lisp_type)
+	throws TypeMismatchException{
 		return switch(lisp_type){
-			case LispIntegerType lit -> (float)lit.value();
-			case LispFloatType lft   -> lft.value();
-			case LispTrueType _      -> 1.0f;
-			default -> 0.0f;
+			case NumericType n -> n.toFloat();
+			case ContainerType e when e.isEmpty() -> 0.0f;
+			default -> throw new TypeMismatchException(
+				NumericType.class,
+				lisp_type,
+				lisp_type.token().from(),
+				lisp_type.token().to()
+			);
 		};
 	};
 }

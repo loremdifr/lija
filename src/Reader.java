@@ -19,12 +19,12 @@ public class Reader{
 		this.tokens = new ArrayList<>();
 	}
 
-	public ArrayList<LispType> readString(String str){
+	public ArrayList<BaseType> readString(String str){
 		token_index = 0;
 		tokens      = new Lexer(str).tokenize();
 
 		//parse tokens
-		var types_list = new ArrayList<LispType>();
+		var types_list = new ArrayList<BaseType>();
 		while(token_index < tokens.size()){
 			types_list.add(read_form());
 		}
@@ -43,7 +43,7 @@ public class Reader{
 		return tokens.get(Math.max(0, token_index-1));
 	}
 
-	private LispType read_form() throws SyntaxErrorException{
+	private BaseType read_form() throws SyntaxErrorException{
 		var curr_token = this.peek();
 		if(curr_token.type() == TokenType.OPEN_PARENS){
 			return this.read_list();
@@ -51,9 +51,9 @@ public class Reader{
 		return this.read_atom();
 	}
 
-	private LispListType read_list() throws SyntaxErrorException{
+	private ListType read_list() throws SyntaxErrorException{
 		this.next(); //skip open parens
-		var list = new LispListType(this.peek());
+		var list = new ListType(this.peek());
 		while(true){
 			if(this.token_index >= tokens.size()){
 				throw new MissingCloseParensException(
@@ -70,25 +70,25 @@ public class Reader{
 		return list;
 	}
 
-	private LispType read_atom(){
+	private BaseType read_atom(){
 		final var curr_token = this.next();
 		var token_str = curr_token.str();
 
 		return switch(token_str){
-			case "nil"   -> new LispNullType(curr_token);
-			case "true"  -> new LispTrueType(curr_token);
-			case "false" -> new LispFalseType(curr_token);
+			case "nil"   -> new NullType(curr_token);
+			case "true"  -> new TrueType(curr_token);
+			case "false" -> new FalseType(curr_token);
 			//TODO: can we infer these automatically somehow?
-			case "var"   -> new LispReservedWordType(curr_token, ReservedWord.VAR);
-			case "scope" -> new LispReservedWordType(curr_token, ReservedWord.SCOPE);
-			case "func"  -> new LispReservedWordType(curr_token, ReservedWord.FUNC);
-			case "do"    -> new LispReservedWordType(curr_token, ReservedWord.DO);
-			case "if"    -> new LispReservedWordType(curr_token, ReservedWord.IF);
+			case "var"   -> new ReservedWordType(curr_token, ReservedWord.VAR);
+			case "scope" -> new ReservedWordType(curr_token, ReservedWord.SCOPE);
+			case "func"  -> new ReservedWordType(curr_token, ReservedWord.FUNC);
+			case "do"    -> new ReservedWordType(curr_token, ReservedWord.DO);
+			case "if"    -> new ReservedWordType(curr_token, ReservedWord.IF);
 			/////////
-			case String s when isInteger(s) -> new LispIntegerType(curr_token);
-			case String s when isFloat(s)   -> new LispFloatType(curr_token);
-			case String s when isString(s)  -> new LispStringType(curr_token);
-			default -> new LispSymbolType(curr_token);
+			case String s when isInteger(s) -> new IntegerType(curr_token);
+			case String s when isFloat(s)   -> new FloatType(curr_token);
+			case String s when isString(s)  -> new StringType(curr_token);
+			default -> new SymbolType(curr_token);
 		};
 	}
 

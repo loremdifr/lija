@@ -1,4 +1,4 @@
-import exceptions.SyntaxErrorException;
+import exceptions.LispException;
 import types.*;
 
 import java.util.ArrayList;
@@ -30,14 +30,14 @@ public class Main{
 				new ArrayList<>(evaluated_ast)
 			);
 			System.out.println(out);
-		}catch(SyntaxErrorException e){
+		}catch(LispException e){
 			// TODO: do we want a class like ExceptionFormatter  to handle this..?
 			// TODO: we should make sure we print the surrounding context
 			final var lines = Arrays.stream(in.split("\n")).toList();
 			final var line  = lines.get(e.getFrom().line() - 1);
 
 			//error highlight
-			final var in_same_line = e.getTo().column() == e.getFrom().column();
+			final var in_same_line = e.getTo().line() == e.getFrom().line();
 			final var cols_before  = e.getFrom().column();
 			final var cols_after   = in_same_line
 				? e.getTo().column() - cols_before
@@ -72,11 +72,11 @@ public class Main{
 		return initial_env;
 	}
 
-	public static float lisp_type_to_float(LispType lisp_type) {
+	public static float lisp_type_to_float(BaseType lisp_type) {
 		return switch(lisp_type){
-			case LispIntegerType lit -> (float)lit.value();
-			case LispFloatType lft   -> lft.value();
-			case LispTrueType _      -> 1.0f;
+			case IntegerType lit -> (float)lit.value();
+			case FloatType lft   -> lft.value();
+			case TrueType _      -> 1.0f;
 			default -> 0.0f;
 		};
 	};

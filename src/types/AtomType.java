@@ -2,10 +2,10 @@ package types;
 
 import tokenization.Token;
 
-abstract public class LispAtomType<T> extends LispType{
+abstract public class AtomType<T> extends BaseType{
 	protected final T value;
 
-	public LispAtomType(
+	public AtomType(
 		Token token,
 		T value
 	){

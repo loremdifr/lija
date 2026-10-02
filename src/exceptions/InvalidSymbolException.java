@@ -1,9 +1,8 @@
 package exceptions;
 
 import tokenization.SourcePos;
-import types.LispSymbolType;
 
-public class InvalidSymbolException extends SyntaxErrorException{
+public class InvalidSymbolException extends LispException{
 
 	public InvalidSymbolException(
 		SourcePos from,

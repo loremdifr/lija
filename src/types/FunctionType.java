@@ -2,16 +2,16 @@ package types;
 
 import tokenization.Token;
 
-public class LispFunctionType extends LispAtomType<LambdaFunction>{
+public class FunctionType extends AtomType<LambdaFunction>{
 
-	public LispFunctionType(
+	public FunctionType(
 		Token token,
 		LambdaFunction value
 	){
 		super(token, value);
 	}
 
-	public LispType apply(Env env, Token token, LispType... args){
+	public BaseType apply(Env env, Token token, BaseType... args){
 		return value.call(env, token, args);
 	}
 

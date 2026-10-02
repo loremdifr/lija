@@ -2,10 +2,10 @@ package types;
 
 import tokenization.Token;
 
-abstract public class LispType{
+abstract public class BaseType{
 	protected final Token token;
 
-	public LispType(Token token){
+	public BaseType(Token token){
 		this.token = token;
 	}
 
