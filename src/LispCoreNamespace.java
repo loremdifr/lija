@@ -1,3 +1,4 @@
+import exceptions.MissingArgumentException;
 import exceptions.SyntaxErrorException;
 import exceptions.TypeMismatchException;
 import types.*;
@@ -77,19 +78,83 @@ public class LispCoreNamespace extends LispNamespace{
 		});
 
 		//print
-		//TODO: can be not an atom type that why it fails here
-//		this.defs.put("print", (_, token, fn_args) -> {
-//			if(fn_args.length > 0){
-//				System.out.print(fn_args[0].);
-//			}
-//			return new LispNullType(token);
-//		});
+		this.defs.put("print", (_, token, fn_args) -> {
+			if(fn_args.length > 0){
+				System.out.print(fn_args[0].toString());
+			}
+			return new NullType(token);
+		});
 
-		//TODO: list -- takes all params and returns them as a list
-		//TODO: is_list
-		//TODO: is_empty
-		//TODO: count
-		//TODO: == != < > <= >=
+		//println
+		this.defs.put("println", (_, token, fn_args) -> {
+			if(fn_args.length > 0){
+				System.out.println(fn_args[0].toString());
+			}
+			return new NullType(token);
+		});
+
+		//list
+		this.defs.put("list", (_, token, fn_args) -> {
+			return new ListType(token, fn_args);
+		});
+
+		//is_list
+		this.defs.put("is_list", (_, token, fn_args) -> {
+			if(fn_args.length == 0) return new FalseType(token);
+			if(fn_args[0] instanceof ListType) return new TrueType(token);
+			return new FalseType(token);
+		});
+
+		//is_empty
+		this.defs.put("is_empty", (_, token, fn_args) -> {
+			if(fn_args.length == 0) return new TrueType(token);
+			return switch(fn_args[0]){
+				case ListType l -> l.isEmpty()
+						? new TrueType(token)
+						: new FalseType(token);
+				case NumericType n -> n.toInteger() == 0
+						? new TrueType(token)
+						: new FalseType(token);
+				default -> throw new TypeMismatchException(
+					ContainerType.class, fn_args[0], token.from(), token.to()
+				);
+			};
+		});
+
+		//count
+		this.defs.put("count", (_, token, fn_args) -> {
+			if(fn_args.length == 0) return new IntegerType(token, 0);
+			if(fn_args[0] instanceof ContainerType c){
+				return new IntegerType(token, c.count());
+			}
+			throw new TypeMismatchException(
+				ContainerType.class, fn_args[0], token.from(), token.to()
+			);
+		});
+
+		// ==
+		this.defs.put("==", (_, token, fn_args) -> {
+			if(fn_args.length < 2){
+				throw new MissingArgumentException(
+					"==", 2, fn_args.length,
+					token.from(),
+					token.to()
+				);
+			}
+			for(int i = 1; i < fn_args.length; i++){
+				if(!fn_args[0].equals(fn_args[1])){
+					return new FalseType(token);
+				}
+			}
+			return new TrueType(token);
+		});
+		// !=
+//		this.defs.put("!=", (_, token, fn_args) -> {
+//		});
+		// <
+		// >
+		// <=
+		// >=
 
 	}
 

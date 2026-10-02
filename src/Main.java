@@ -34,7 +34,7 @@ public class Main{
 			// TODO: do we want a class like ExceptionFormatter  to handle this..?
 			// TODO: we should make sure we print the surrounding context
 			final var lines = Arrays.stream(in.split("\n")).toList();
-			final var line  = lines.get(e.getFrom().line() - 1);
+			final var line  = lines.get(Math.max(0, e.getFrom().line() - 1));
 
 			//error highlight
 			final var in_same_line = e.getTo().line() == e.getFrom().line();

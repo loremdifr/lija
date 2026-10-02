@@ -37,4 +37,8 @@ implements ContainerType{
 
 	@Override
 	public boolean isEmpty(){ return toString().isEmpty(); }
+
+	@Override
+	public int count(){ return toString().length(); }
+
 }

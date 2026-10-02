@@ -71,6 +71,9 @@ implements Iterable<BaseType>, ContainerType{
 	@Override
 	public boolean isEmpty(){ return list.isEmpty(); }
 
+	@Override
+	public int count(){ return list.size(); }
+
 	public BaseType[] toArray(){
 		//wild ass syntax..
 		return this.list.toArray(BaseType[]::new);

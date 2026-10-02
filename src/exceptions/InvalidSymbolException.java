@@ -8,6 +8,6 @@ public class InvalidSymbolException extends LispException{
 		SourcePos from,
 		SourcePos to
 	){
-		super("Invalid symbol", from, to);
+		super("This symbol does not exist.", from, to);
 	}
 }
