@@ -19,6 +19,9 @@ public class Main{
 		var scanner  = new Scanner(System.in);
 		var rep_env = init_env();
 
+		System.out.println("compiler repl test");
+		System.out.println("══════════════════");
+
 		while(true){
 			System.out.printf("$repl:%s> ", source_lines.size() + 1);
 			String in = scanner.nextLine();
@@ -71,8 +74,9 @@ public class Main{
 		//       pointer to error aligns properly
 		System.err.println(line.replace("\t", " "));
 		System.err.printf(
-			"%s^%s\n",
+			"%s%s%s\n",
 			" ".repeat(cols_before),
+			"^", //TODO: check edge
 			"~".repeat(Math.max(0, cols_after - 1))
 		);
 
