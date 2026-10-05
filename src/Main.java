@@ -63,7 +63,9 @@ public class Main{
 			e.getMessage()
 		);
 
-		System.err.println(line);
+		// NOTE: we replace tabs to print more nicely, and ensure that the
+		//       pointer to error aligns properly
+		System.err.println(line.replace("\t", " "));
 		System.err.printf(
 			"%s^%s\n",
 			" ".repeat(cols_before),
