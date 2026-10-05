@@ -1,13 +1,18 @@
 package exceptions;
 
 import tokenization.SourcePos;
+import tokenization.SourceSpan;
 
-public class InvalidSymbolException extends LispException{
+public class InvalidSymbolException extends BaseException{
 
 	public InvalidSymbolException(
-		SourcePos from,
-		SourcePos to
+		SourceSpan span
 	){
-		super("This symbol does not exist.", from, to);
+		super("This symbol does not exist.", span);
+	}
+
+	@Override
+	public String toString(){
+		return "Invalid Symbol";
 	}
 }

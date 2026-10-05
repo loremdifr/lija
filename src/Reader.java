@@ -19,7 +19,8 @@ public class Reader{
 		this.tokens = new ArrayList<>();
 	}
 
-	public ArrayList<BaseType> readString(String str){
+	public ArrayList<BaseType> readString(String str)
+	throws SyntaxErrorException {
 		token_index = 0;
 		tokens      = new Lexer(str).tokenize();
 
@@ -55,14 +56,14 @@ public class Reader{
 		this.next(); //skip open parens
 		if(token_index >= tokens.size()){
 			throw new MissingCloseParensException(
-				prev().from(), prev().to()
+				prev().span()
 			);
 		}
 		var list = new ListType(this.peek());
 		while(true){
 			if(this.token_index >= tokens.size()){
 				throw new MissingCloseParensException(
-					list.token().from(), prev().to()
+					list.token().span()
 				);
 			}
 			if(this.peek().type() == TokenType.CLOSE_PARENS){

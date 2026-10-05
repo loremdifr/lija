@@ -3,9 +3,11 @@ package types;
 import exceptions.InvalidSymbolException;
 import exceptions.SyntaxErrorException;
 import tokenization.SourcePos;
+import tokenization.SourceSpan;
 import tokenization.Token;
 import tokenization.TokenType;
 
+import javax.xml.transform.Source;
 import java.util.HashMap;
 
 public class Env{
@@ -23,20 +25,19 @@ public class Env{
 		Env outer,
 		ListType params,
 		ListType args
-	) throws SyntaxErrorException{
+	) throws SyntaxErrorException, IndexOutOfBoundsException{
 		this(outer);
 
 		// bind the params to args
 		for(int i = 0; i < params.size(); i++){
 			final var param = params.get(i);
-			final var value = args.get(i);
+			final var value = args.get(i); // TODO: throw?
 			if(param instanceof SymbolType symbol){
 				defineSymbol(symbol, value);
 			}else{
 				throw new SyntaxErrorException(
 					"This should be a Symbol.",
-					param.token().from(),
-					param.token().to()
+					param.token().span()
 				);
 			}
 		}
@@ -66,8 +67,10 @@ public class Env{
 			new Token(
 				symbol,
 				TokenType.SYMBOL,
-				new SourcePos(0,0),
-				new SourcePos(0,0)
+				new SourceSpan(
+					new SourcePos(0,0),
+					new SourcePos(0,0)
+				)
 			)
 		), fn);
 	}
@@ -81,9 +84,7 @@ public class Env{
 			if(val != null) return val;
 			curr_env = curr_env.outer;
 		}
-		throw new InvalidSymbolException(
-			key.token().from(), key.token().to()
-		);
+		throw new InvalidSymbolException(key.token().span());
 	}
 
 }

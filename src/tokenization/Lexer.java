@@ -51,8 +51,10 @@ public class Lexer{
 			tokens.add(new Token(
 				buffer.toString(),
 				token_type,
-				new SourcePos(token_line, token_pos),
-				new SourcePos(current_line, current_pos)
+				new SourceSpan(
+					new SourcePos(token_line, token_pos),
+					new SourcePos(current_line, current_pos)
+				)
 			));
 		}
 		buffer = new StringBuilder(); //Reset buffer

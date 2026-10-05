@@ -1,11 +1,11 @@
 package exceptions;
 
-import tokenization.SourcePos;
+import tokenization.SourceSpan;
 
 public class MissingCloseParensException extends SyntaxErrorException{
 
-	public MissingCloseParensException(SourcePos from, SourcePos to){
-		super("This Parens is not closed.", from, to);
+	public MissingCloseParensException(SourceSpan span){
+		super("This Parens is not closed.", span);
 	}
 
 }

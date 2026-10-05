@@ -1,15 +1,19 @@
 package exceptions;
 
-import tokenization.SourcePos;
+import tokenization.SourceSpan;
 
-public class SyntaxErrorException extends LispException{
+public class SyntaxErrorException extends BaseException{
 
 	public SyntaxErrorException(
 		String message,
-		SourcePos from,
-		SourcePos to
+		SourceSpan span
 	){
-		super(message, from, to);
+		super(message, span);
+	}
+
+	@Override
+	public String toString(){
+		return "Syntax Error";
 	}
 
 }

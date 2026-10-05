@@ -65,7 +65,7 @@ public class LispCoreNamespace extends LispNamespace{
 						? new TrueType(token)
 						: new FalseType(token);
 				default -> throw new TypeMismatchException(
-					ContainerType.class, fn_args[0], token.from(), token.to()
+					ContainerType.class, fn_args[0], token.span()
 				);
 			};
 		});
@@ -77,7 +77,7 @@ public class LispCoreNamespace extends LispNamespace{
 				return new IntegerType(token, c.count());
 			}
 			throw new TypeMismatchException(
-				ContainerType.class, fn_args[0], token.from(), token.to()
+				ContainerType.class, fn_args[0], token.span()
 			);
 		});
 
@@ -119,7 +119,8 @@ public class LispCoreNamespace extends LispNamespace{
 		Token token,
 		BaseType[] fn_args,
 		BiFunction<Float, Float, Float> reducer
-	) throws MissingArgumentException{
+	) throws MissingArgumentException, TypeMismatchException{
+		//TODO: in lisp, (- 4) => -4 , (- 4 1) => 3
 		require_args(1, fn_args.length, fn_name, token);
 		Float result = 0.0f;
 		for(int i = 0; i < fn_args.length; i++){
@@ -140,7 +141,7 @@ public class LispCoreNamespace extends LispNamespace{
 		Token token,
 		BaseType[] fn_args,
 		BiFunction<NumericType, NumericType, Boolean> comparator
-	){
+	) throws MissingArgumentException {
 		require_args(2, fn_args.length, fn_name, token);
 		for(int i = 1; i < fn_args.length; i++){
 			if(fn_args[i - 1] instanceof NumericType a
@@ -158,6 +159,9 @@ public class LispCoreNamespace extends LispNamespace{
 		String fn_name,
 		Token token
 	) throws MissingArgumentException{
+		// TODO: this should be part of how functions are defined
+		//       and the way we define core functions should be like user's funcs
+
 		// TODO: when we throw this it seems to use the wrong token:
 		//       for example this line of code:
 		//       (var test 123) (!= test)
@@ -168,9 +172,7 @@ public class LispCoreNamespace extends LispNamespace{
 		//       which makes no sense. It should throw at the '!=' location.
 		if(received < expected){
 			throw new MissingArgumentException(
-				fn_name, expected, received,
-				token.from(),
-				token.to()
+				fn_name, expected, received, token.span()
 			);
 		}
 	}
@@ -184,8 +186,7 @@ public class LispCoreNamespace extends LispNamespace{
 			default -> throw new TypeMismatchException(
 				NumericType.class,
 				lisp_type,
-				lisp_type.token().from(),
-				lisp_type.token().to()
+				lisp_type.token().span()
 			);
 		};
 	};

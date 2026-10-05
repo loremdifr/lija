@@ -1,11 +1,9 @@
 package exceptions;
 
-import tokenization.SourcePos;
+import tokenization.SourceSpan;
 import types.BaseType;
 
-import javax.xml.transform.Source;
-
-public class TypeMismatchException extends LispException{
+public class TypeMismatchException extends BaseException{
 
 	final private Class<?> expected_type;
 	final private BaseType received;
@@ -13,8 +11,7 @@ public class TypeMismatchException extends LispException{
 	public TypeMismatchException(
 		Class<?> expected_type,
 		BaseType received,
-		SourcePos from,
-		SourcePos to
+		SourceSpan span
 	){
 		super(
 			"Expected '%s' type here, got '%s' instead. (%s)".formatted(
@@ -22,17 +19,16 @@ public class TypeMismatchException extends LispException{
 				received.getClass().getSimpleName(),
 				received.toString()
 			),
-			from, to);
+			span);
 		this.expected_type = expected_type;
 		this.received = received;
 	}
 
 	public TypeMismatchException(
 		TypeMismatchException e,
-		SourcePos from,
-		SourcePos to
+		SourceSpan span
 	){
-		this(e.expected_type(), e.received(), from, to);
+		this(e.expected_type(), e.received(), span);
 	}
 
 	public BaseType received(){
@@ -41,5 +37,10 @@ public class TypeMismatchException extends LispException{
 
 	public Class<?> expected_type(){
 		return expected_type;
+	}
+
+	@Override
+	public String toString(){
+		return "Type Mismatch";
 	}
 }

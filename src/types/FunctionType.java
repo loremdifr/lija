@@ -1,5 +1,6 @@
 package types;
 
+import exceptions.BaseException;
 import tokenization.Token;
 
 public class FunctionType extends AtomType<LambdaFunction>{
@@ -11,7 +12,8 @@ public class FunctionType extends AtomType<LambdaFunction>{
 		super(token, value);
 	}
 
-	public BaseType apply(Env env, Token token, BaseType... args){
+	public BaseType apply(Env env, Token token, BaseType... args)
+	throws BaseException{
 		return value.call(env, token, args);
 	}
 

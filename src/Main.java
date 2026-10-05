@@ -1,4 +1,6 @@
-import exceptions.LispException;
+import exceptions.BaseException;
+import exceptions.MissingArgumentException;
+import tokenization.Token;
 import types.*;
 
 import java.util.ArrayList;
@@ -7,7 +9,10 @@ import java.util.Scanner;
 
 public class Main{
 
+	public static Evaluator evaluator;
+
 	public static void main(String[] args){
+		evaluator = new Evaluator();
 		var scanner = new Scanner(System.in);
 		var rep_env = init_env();
 
@@ -23,44 +28,61 @@ public class Main{
 		try{
 			var ast = new Reader().readString(in);
 			var evaluated_ast = ast.stream().map(
-				lisp_type -> new Evaluator()
-					.evaluate(lisp_type, repl_env)
-			).toList();
+				lisp_type -> evaluator.evaluate(
+					lisp_type, repl_env, ast.getFirst().token()
+			)).toList();
 			final var out = new Printer().printString(
 				new ArrayList<>(evaluated_ast)
 			);
 			System.out.println(out);
-		}catch(LispException e){
-			// TODO: do we want a class like ExceptionFormatter  to handle this..?
-			// TODO: we should make sure we print the surrounding context
-			final var lines = Arrays.stream(in.split("\n")).toList();
-			final var line  = lines.get(Math.max(0, e.getFrom().line() - 1));
-
-			//error highlight
-			final var in_same_line = e.getTo().line() == e.getFrom().line();
-			final var cols_before  = e.getFrom().column();
-			final var cols_after   = in_same_line
-				? e.getTo().column() - cols_before
-				: line.length() - cols_before;
-
-			System.err.printf(
-				"%s @ %d:%d: %s\n",
-				e.getClass()
-					.getSimpleName()
-					.replace("Exception", ""),
-				e.getFrom().line(),
-				e.getFrom().column(),
-				e.getMessage()
-			);
-
-			System.err.println(line);
-			System.err.printf(
-				"%s^%s\n",
-				" ".repeat(cols_before),
-				"~".repeat(Math.max(0, cols_after - 1))
-			);
-			System.out.println(); //TODO: it gets stuck without this, why.?
+		}catch(BaseException e){
+			print_exception(e, in);
 		}
+	}
+
+	public static void print_exception(BaseException e, String in){
+		// TODO: do we want a class like ExceptionFormatter  to handle this..?
+		// TODO: we should make sure we print the surrounding context
+		final var lines = Arrays.stream(in.split("\n")).toList();
+		final var line  = lines.get(Math.max(0, e.span().from().line() - 1));
+
+		//error highlight
+		final var from = e.span().from();
+		final var to   = e.span().to();
+		final var in_same_line = to.line() == from.line();
+		final var cols_before  = from.column();
+		final var cols_after   = in_same_line
+			? to.column() - cols_before
+			: line.length() - cols_before;
+
+		System.err.printf(
+			"error [%s] @ %d:%d: %s\n",
+			e.toString(),
+			from.line(),
+			from.column(),
+			e.getMessage()
+		);
+
+		System.err.println(line);
+		System.err.printf(
+			"%s^%s\n",
+			" ".repeat(cols_before),
+			"~".repeat(Math.max(0, cols_after - 1))
+		);
+		System.err.flush();
+
+		//stack trace
+		System.err.println("stack trace:");
+		for(var stack_frame : evaluator.stack_trace()){
+			System.err.printf(
+				"⤷%s (%d:%d)\n",
+				stack_frame.str(),
+				stack_frame.span().from().line(),
+				stack_frame.span().from().column()
+			);
+		}
+		System.err.flush();
+
 	}
 
 	public static Env init_env(){
