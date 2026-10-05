@@ -5,28 +5,32 @@ import types.*;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Scanner;
 
 public class Main{
 
 	public static Evaluator evaluator;
+	public static List<String> source_lines;
 
 	public static void main(String[] args){
-		evaluator = new Evaluator();
-		var scanner = new Scanner(System.in);
+		evaluator    = new Evaluator();
+		source_lines = new ArrayList<>();
+		var scanner  = new Scanner(System.in);
 		var rep_env = init_env();
 
 		while(true){
-			System.out.print("$repl> ");
+			System.out.printf("$repl:%s> ", source_lines.size() + 1);
 			String in = scanner.nextLine();
 			if(in.startsWith("exit")) return;
-			read_eval_print(in, rep_env);
+			source_lines.add(in);
+			read_eval_print(in, rep_env, source_lines.size() - 1);
 		}
 	}
 
-	public static void read_eval_print(String in, Env repl_env){
+	public static void read_eval_print(String in, Env repl_env, int line_offset){
 		try{
-			var ast = new Reader().readString(in);
+			var ast = new Reader().readString(in, line_offset);
 			var evaluated_ast = ast.stream().map(
 				lisp_type -> evaluator.evaluate(
 					lisp_type, repl_env, ast.getFirst().token()
@@ -36,15 +40,15 @@ public class Main{
 			);
 			System.out.println(out);
 		}catch(BaseException e){
-			print_exception(e, in);
+			print_exception(e);
 		}
 	}
 
-	public static void print_exception(BaseException e, String in){
-		// TODO: do we want a class like ExceptionFormatter  to handle this..?
+	public static void print_exception(BaseException e){
 		// TODO: we should make sure we print the surrounding context
-		final var lines = Arrays.stream(in.split("\n")).toList();
-		final var line  = lines.get(Math.max(0, e.span().from().line() - 1));
+		final var line = source_lines.get(
+			e.span().from().line()
+		);
 
 		//error highlight
 		final var from = e.span().from();
@@ -58,8 +62,8 @@ public class Main{
 		System.err.printf(
 			"error [%s] @ %d:%d: %s\n",
 			e.toString(),
-			from.line(),
-			from.column(),
+			from.line() + 1,
+			from.column() + 1,
 			e.getMessage()
 		);
 
@@ -71,20 +75,30 @@ public class Main{
 			" ".repeat(cols_before),
 			"~".repeat(Math.max(0, cols_after - 1))
 		);
-		System.err.flush();
 
 		//stack trace
-		System.err.println("stack trace:");
-		for(var stack_frame : evaluator.stack_trace()){
-			System.err.printf(
-				"⤷%s (%d:%d)\n",
-				stack_frame.str(),
-				stack_frame.span().from().line(),
-				stack_frame.span().from().column()
-			);
+		if(!evaluator.stack_trace().isEmpty()){
+			System.err.println("stack trace:");
+			System.err.println("─┬──────────");
+			final var stack_trace = evaluator.stack_trace().iterator();
+			while(stack_trace.hasNext()){
+				final var stack_frame = stack_trace.next();
+				final var symbol_prefix = stack_trace.hasNext()
+					? "├─►"
+					: "╰─►";
+				System.err.printf(
+					" %s %s (%d:%d)\n",
+					symbol_prefix,
+					stack_frame.str(),
+					stack_frame.span().from().line() + 1,
+					stack_frame.span().from().column() + 1
+				);
+			}
 		}
-		System.err.flush();
 
+		System.err.flush();
+		System.out.println();
+		System.out.println(); // idk why flush doesn't work here
 	}
 
 	public static Env init_env(){

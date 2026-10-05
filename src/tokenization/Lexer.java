@@ -25,14 +25,20 @@ public class Lexer{
 	private int token_line;
 	private int token_pos;
 
+	// this is only for the tokens being output from here,
+	// so that the repl can store the lines and append new asts
+	// TODO: probably not ideal
+	private final int token_line_offset;
+
 	//TODO: these sets of symbols are all over the code
 	final private Set<Character> delimiters = Set.of(
 		'\t', '\r', '\n', ' ', '[', ']', '(', ')', '\'', ',',
 		'"', ';', '{', '}'
 	);
 
-	public Lexer(String input){
+	public Lexer(String input, int token_line_offset){
 
+		this.token_line_offset = token_line_offset;
 		this.lines = new ArrayList<>(
 			Arrays.stream(input.split("\n")).toList()
 		);
@@ -52,8 +58,8 @@ public class Lexer{
 				buffer.toString(),
 				token_type,
 				new SourceSpan(
-					new SourcePos(token_line, token_pos),
-					new SourcePos(current_line, current_pos)
+					new SourcePos(token_line + token_line_offset, token_pos),
+					new SourcePos(current_line + token_line_offset, current_pos)
 				)
 			));
 		}
@@ -132,13 +138,13 @@ public class Lexer{
 		tokens.clear();
 
 		while(!lines.isEmpty()){
-			current_line++;
 			current_pos = 0;
 			token_line = current_line;
 			token_pos = current_pos;
 
 			var line = lines.removeFirst();
 			tokenize_line(line);
+			current_line++;
 		}
 
 		//if we don't do this we risk skipping the last one!

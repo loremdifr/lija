@@ -19,10 +19,11 @@ public class Reader{
 		this.tokens = new ArrayList<>();
 	}
 
-	public ArrayList<BaseType> readString(String str)
-	throws SyntaxErrorException {
+	public ArrayList<BaseType> readString(
+		String str, int token_line_offset
+		) throws SyntaxErrorException {
 		token_index = 0;
-		tokens      = new Lexer(str).tokenize();
+		tokens      = new Lexer(str, token_line_offset).tokenize();
 
 		//parse tokens
 		var types_list = new ArrayList<BaseType>();
