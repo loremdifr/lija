@@ -1,4 +1,5 @@
 import exceptions.MissingArgumentException;
+import exceptions.MissingCloseParensException;
 import exceptions.SyntaxErrorException;
 import exceptions.TypeMismatchException;
 import tokenization.Token;
@@ -11,88 +12,33 @@ public class LispCoreNamespace extends LispNamespace{
 	public LispCoreNamespace(){
 		super();
 
-		//addition
-		this.defs.put("+", (_, token, fn_args) -> {
-			if(fn_args.length == 0) return new IntegerType(token,0);
-			var result = 0.0f;
-			for(int i = 0; i < fn_args.length; i++){
-				final var val = lisp_type_to_float(fn_args[i]);
-				if(i == 0){
-					result = val;
-				}else{
-					result += val;
-				}
-			}
-			return result == (int)result
-				? new IntegerType(token, (int)result)
-				: new FloatType(token, result);
-		});
+		this.defs.put("+", (_, token, fn_args) -> reduce_all(
+			"+", token, fn_args, (val, curry) -> curry + val
+		));
 
+		this.defs.put("-", (_, token, fn_args) -> reduce_all(
+			"-", token, fn_args, (val, curry) -> curry - val
+		));
 
-		//substraction
-		this.defs.put("-", (_, token, fn_args) -> {
-			if(fn_args.length == 0) return new IntegerType(token,0);
-			var result = 0.0f;
-			for(int i = 0; i < fn_args.length; i++){
-				final var val = lisp_type_to_float(fn_args[i]);
-				if(i == 0){
-					result = val;
-				}else{
-					result -= val;
-				}
-			}
-			return result == (int)result
-				? new IntegerType(token, (int)result)
-				: new FloatType(token, result);
-		});
+		this.defs.put("*", (_, token, fn_args) -> reduce_all(
+			"*", token, fn_args, (val, curry) -> curry * val
+		));
 
-		//mult
-		this.defs.put("*", (_, token, fn_args) -> {
-			if(fn_args.length == 0) return new IntegerType(token,0);
-			var result = 0.0f;
-			for(int i = 0; i < fn_args.length; i++){
-				final var val = lisp_type_to_float(fn_args[i]);
-				if(i == 0){
-					result = val;
-				}else{
-					result *= val;
-				}
-			}
-			return result == (int)result
-				? new IntegerType(token, (int)result)
-				: new FloatType(token, result);
-		});
-
-		//div
-		this.defs.put("/", (_, token, fn_args) -> {
-			if(fn_args.length == 0) return new IntegerType(token,0);
-			var result = 0.0f;
-			for(int i = 0; i < fn_args.length; i++){
-				final var val = lisp_type_to_float(fn_args[i]);
-				if(i == 0){
-					result = val;
-				}else{
-					result /= val;
-				}
-			}
-			return result == (int)result
-				? new IntegerType(token, (int)result)
-				: new FloatType(token, result);
-		});
+		this.defs.put("/", (_, token, fn_args) -> reduce_all(
+			"/", token, fn_args, (val, curry) -> curry / val
+		));
 
 		//print
 		this.defs.put("print", (_, token, fn_args) -> {
-			if(fn_args.length > 0){
-				System.out.print(fn_args[0].toString());
-			}
+			require_args(1, fn_args.length, "print", token);
+			System.out.print(fn_args[0].toString());
 			return new NullType(token);
 		});
 
 		//println
 		this.defs.put("println", (_, token, fn_args) -> {
-			if(fn_args.length > 0){
-				System.out.println(fn_args[0].toString());
-			}
+			require_args(1, fn_args.length, "println", token);
+			System.out.println(fn_args[0].toString());
 			return new NullType(token);
 		});
 
@@ -165,6 +111,28 @@ public class LispCoreNamespace extends LispNamespace{
 			(a, b) -> a.compareTo(b) >= 0
 		));
 
+	}
+
+
+	private static BaseType reduce_all(
+		String fn_name,
+		Token token,
+		BaseType[] fn_args,
+		BiFunction<Float, Float, Float> reducer
+	) throws MissingArgumentException{
+		require_args(1, fn_args.length, fn_name, token);
+		Float result = 0.0f;
+		for(int i = 0; i < fn_args.length; i++){
+			final var val = lisp_type_to_float(fn_args[i]);
+			if(i == 0){
+				result = val;
+			}else{
+				result = reducer.apply(val, result);
+			}
+		}
+		return result.intValue() == result
+			? new IntegerType(token, result.intValue())
+			: new FloatType(token, result);
 	}
 
 	private static AtomType<Boolean> compare_all(
