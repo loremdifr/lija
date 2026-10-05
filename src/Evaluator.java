@@ -124,7 +124,7 @@ public class Evaluator{
 				if(l.getFirst() instanceof FunctionType first){
 					yield first.apply(
 						env,
-						first.token(),
+						l.token(), // we want the token where it was used, not defined
 						l.exceptTheFirstOne().toArray()
 					);
 				}

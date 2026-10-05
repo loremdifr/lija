@@ -162,14 +162,6 @@ public class LispCoreNamespace extends LispNamespace{
 		// TODO: this should be part of how functions are defined
 		//       and the way we define core functions should be like user's funcs
 
-		// TODO: when we throw this it seems to use the wrong token:
-		//       for example this line of code:
-		//       (var test 123) (!= test)
-		//	     throws like this:
-		// MissingArgument @ 0:0: Too few arguments for '!='. Expected 2, got 1.
-		// (var test 123) (!= test)
-		// ^
-		//       which makes no sense. It should throw at the '!=' location.
 		if(received < expected){
 			throw new MissingArgumentException(
 				fn_name, expected, received, token.span()
