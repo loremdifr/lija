@@ -4,6 +4,8 @@ import exceptions.TypeMismatchException;
 import tokenization.Token;
 import types.*;
 
+import java.util.function.BiFunction;
+
 public class LispCoreNamespace extends LispNamespace{
 
 	public LispCoreNamespace(){
@@ -133,46 +135,52 @@ public class LispCoreNamespace extends LispNamespace{
 			);
 		});
 
-		// ==
-		this.defs.put("==", (_, token, fn_args) -> {
-			require_args(2, fn_args.length, "==", token);
-			for(int i = 1; i < fn_args.length; i++){
-				if(fn_args[i] instanceof NumericType a
-				&& fn_args[i - 1] instanceof NumericType b){
-					if(!a.equal_to(b)) return new FalseType(token);
-				}else{
-					return new FalseType(token);
-				}
+		this.defs.put("==", (_, token, fn_args) -> compare_all(
+			"==", token, fn_args,
+			(a, b) -> a.compareTo(b) == 0
+		));
+
+		this.defs.put("!=", (_, token, fn_args) -> compare_all(
+			"!=", token, fn_args,
+			(a, b) -> a.compareTo(b) != 0
+		));
+
+		this.defs.put("<", (_, token, fn_args) -> compare_all(
+			"<", token, fn_args,
+			(a, b) -> a.compareTo(b) < 0
+		));
+
+		this.defs.put(">", (_, token, fn_args) -> compare_all(
+			">", token, fn_args,
+			(a, b) -> a.compareTo(b) > 0
+		));
+
+		this.defs.put("<=", (_, token, fn_args) -> compare_all(
+			"<=", token, fn_args,
+			(a, b) -> a.compareTo(b) <= 0
+		));
+
+		this.defs.put(">=", (_, token, fn_args) -> compare_all(
+			">=", token, fn_args,
+			(a, b) -> a.compareTo(b) >= 0
+		));
+
+	}
+
+	private static AtomType<Boolean> compare_all(
+		String fn_name,
+		Token token,
+		BaseType[] fn_args,
+		BiFunction<NumericType, NumericType, Boolean> comparator
+	){
+		require_args(2, fn_args.length, fn_name, token);
+		for(int i = 1; i < fn_args.length; i++){
+			if(fn_args[i - 1] instanceof NumericType a
+			&& fn_args[i] instanceof NumericType b){
+				if(!comparator.apply(a, b)) return new FalseType(token);
 			}
-			return new TrueType(token);
-		});
-
-		// !=
-		this.defs.put("!=", (env, token, fn_args) -> {
-			require_args(2, fn_args.length, "!=", token);
-			final var equal_fn = this.defs.get("==");
-			final var result = equal_fn.call(env, token, fn_args);
-			return result instanceof TrueType
-				? new FalseType(token)
-				: new TrueType(token);
-		});
-
-		// <
-		this.defs.put("<", (_, token, fn_args) -> {
-			require_args(2, fn_args.length, "<", token);
-			for(int i = 1; i < fn_args.length; i++){
-				if(fn_args[i - 1] instanceof NumericType a
-				&& fn_args[i] instanceof NumericType b){
-					if(a.compareTo(b) >= 0) return new FalseType(token);
-				}
-			}
-			return new TrueType(token);
-		});
-
-		// >
-		// <=
-		// >=
-
+		}
+		return new TrueType(token);
 	}
 
 
@@ -189,7 +197,7 @@ public class LispCoreNamespace extends LispNamespace{
 		// MissingArgument @ 0:0: Too few arguments for '!='. Expected 2, got 1.
 		// (var test 123) (!= test)
 		// ^
-		//       which makes no sense. It should throw at the != location.
+		//       which makes no sense. It should throw at the '!=' location.
 		if(received < expected){
 			throw new MissingArgumentException(
 				fn_name, expected, received,
