@@ -8,4 +8,9 @@ public class ReservedWordType extends AtomType<ReservedWord>{
 		super(token, keyword);
 		assert(token.str().equals(keyword.getExpectedToken()));
 	}
+
+	@Override
+	public String toString(){
+		return value().getExpectedToken();
+	}
 }

@@ -26,7 +26,7 @@ public class Reader{
 		tokens      = new Lexer(str, token_line_offset).tokenize();
 
 		//parse tokens
-		var types_list = new ArrayList<BaseType>();
+		final var types_list = new ArrayList<BaseType>();
 		while(token_index < tokens.size()){
 			types_list.add(read_form());
 		}
@@ -46,7 +46,7 @@ public class Reader{
 	}
 
 	private BaseType read_form() throws SyntaxErrorException{
-		var curr_token = this.peek();
+		final var curr_token = this.peek();
 		if(curr_token.type() == TokenType.OPEN_PARENS){
 			return this.read_list();
 		}
@@ -60,7 +60,7 @@ public class Reader{
 				prev().span()
 			);
 		}
-		var list = new ListType(this.peek());
+		final var list = new ListType(this.peek());
 		while(true){
 			if(this.token_index >= tokens.size()){
 				throw new MissingCloseParensException(
@@ -71,30 +71,28 @@ public class Reader{
 				this.next(); //skip close parens
 				break;
 			}
-			var result = this.read_form();
-			list.push(result);
+			list.push(read_form());
 		}
 		return list;
 	}
 
 	private BaseType read_atom(){
 		final var curr_token = this.next();
-		var token_str = curr_token.str();
+		final var token_str = curr_token.str();
+
+		// try reserverd word first
+		final var reserved_word = ReservedWord.fromString(token_str);
+		if(reserved_word != null){
+			 return new ReservedWordType(curr_token, reserved_word);
+		}
 
 		return switch(token_str){
 			case "nil"   -> new NullType(curr_token);
 			case "true"  -> new TrueType(curr_token);
 			case "false" -> new FalseType(curr_token);
-			//TODO: can we infer these automatically somehow?
-			case "var"   -> new ReservedWordType(curr_token, ReservedWord.VAR);
-			case "scope" -> new ReservedWordType(curr_token, ReservedWord.SCOPE);
-			case "func"  -> new ReservedWordType(curr_token, ReservedWord.FUNC);
-			case "do"    -> new ReservedWordType(curr_token, ReservedWord.DO);
-			case "if"    -> new ReservedWordType(curr_token, ReservedWord.IF);
-			/////////
-			case String s when isInteger(s) -> new IntegerType(curr_token);
-			case String s when isFloat(s)   -> new FloatType(curr_token);
-			case String s when isString(s)  -> new StringType(curr_token);
+			case final String s when isInteger(s) -> new IntegerType(curr_token);
+			case final String s when isFloat(s)   -> new FloatType(curr_token);
+			case final String s when isString(s)  -> new StringType(curr_token);
 			default -> new SymbolType(curr_token);
 		};
 	}
@@ -104,7 +102,7 @@ public class Reader{
 			'0','1','2','3','4','5','6','7','8','9'
 		);
 		for(int i = 0; i < text.length(); i++){
-			var curr_char = text.charAt(i);
+			final var curr_char = text.charAt(i);
 			if(!valid_chars.contains(curr_char)) return false;
 		}
 		return true;
@@ -115,7 +113,7 @@ public class Reader{
 			'0','1','2','3','4','5','6','7','8','9', '.'
 		);
 		for(int i = 0; i < text.length(); i++){
-			var curr_char = text.charAt(i);
+			final var curr_char = text.charAt(i);
 			if(!valid_chars.contains(curr_char)) return false;
 		}
 		return true;
