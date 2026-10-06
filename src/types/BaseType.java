@@ -13,4 +13,16 @@ abstract public class BaseType{
 		return token;
 	}
 
+	public boolean isTruthy(){
+		return switch(this){
+			case FalseType _   -> false;
+			case NullType _    -> false;
+			case ListType l    -> !l.isEmpty();
+			case IntegerType i -> i.value() != 0;
+			case FloatType f   -> f.value() != 0.0;
+			case StringType s  -> !s.value().isEmpty();
+			default            -> true;
+		};
+	}
+
 }

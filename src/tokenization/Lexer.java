@@ -72,6 +72,8 @@ public class Lexer{
 		var length = line.length();
 		while(current_pos < length){
 			var curr_char = line.charAt(current_pos);
+			var next_char = (current_pos < length - 1)
+				? line.charAt(current_pos + 1) : ' ';
 			switch(this.state){
 				case START -> {
 					switch(curr_char){
@@ -81,9 +83,11 @@ public class Lexer{
 							buffer.append(curr_char);
 							state = State.IN_STRING;
 						}
-						case ';' -> { //TODO: use // instead
-							buffer.append(curr_char);
-							state = State.IN_COMMENTS;
+						case '/' -> {
+							if(next_char == '/'){
+								buffer.append(curr_char);
+								state = State.IN_COMMENTS;
+							}
 						}
 						case '(' -> {
 							buffer.append(curr_char);

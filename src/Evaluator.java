@@ -104,7 +104,7 @@ public class Evaluator{
 					? new NullType(params_list.token())
 					: params_list.get(2);
 
-				if(isTruthy(evaluate(condition, env, w.token()))){
+				if(evaluate(condition, env, w.token()).isTruthy()){
 					yield evaluate(case_true, env, w.token());
 				}else{
 					yield evaluate(case_false, env, w.token());
@@ -134,18 +134,6 @@ public class Evaluator{
 		};
 	}
 
-
-	private boolean isTruthy(BaseType lisp_type){
-		return switch(lisp_type){
-			case FalseType _   -> false;
-			case NullType _    -> false;
-			case ListType l    -> !l.isEmpty();
-			case IntegerType i -> i.value() != 0;
-			case FloatType f   -> f.value() != 0.0;
-			case StringType s  -> !s.value().isEmpty();
-			default                -> true;
-		};
-	}
 
 	//TODO: should this go somewhere else?
 	private void defineSymbols(

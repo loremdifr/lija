@@ -1,13 +1,15 @@
+package namespaces;
+
 import types.LambdaFunction;
 
 import java.util.HashMap;
 import java.util.Map;
 
-public abstract class LispNamespace{
+public abstract class BaseNamespace{
 
 	protected final Map<String, LambdaFunction> defs;
 
-	public LispNamespace(){
+	public BaseNamespace(){
 		this.defs = new HashMap<>();
 	}
 

@@ -1,10 +1,8 @@
 import exceptions.BaseException;
-import exceptions.MissingArgumentException;
-import tokenization.Token;
+import namespaces.Core;
 import types.*;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Scanner;
 
@@ -26,6 +24,7 @@ public class Main{
 			System.out.printf("$repl:%s> ", source_lines.size() + 1);
 			String in = scanner.nextLine();
 			if(in.startsWith("exit")) return;
+			if(in.isEmpty()) continue;
 			source_lines.add(in);
 			read_eval_print(in, rep_env, source_lines.size() - 1);
 		}
@@ -41,7 +40,7 @@ public class Main{
 			final var out = new Printer().printString(
 				new ArrayList<>(evaluated_ast)
 			);
-			System.out.println(out);
+			if(!out.isEmpty()) System.out.println(out);
 		}catch(BaseException e){
 			print_exception(e);
 		}
@@ -101,7 +100,6 @@ public class Main{
 		}
 
 		System.err.flush();
-		System.out.println();
 		System.out.println(); // idk why flush doesn't work here
 	}
 
@@ -109,7 +107,7 @@ public class Main{
 		var initial_env = new Env(null);
 
 		//core functions
-		var core_namespace = new LispCoreNamespace();
+		var core_namespace = new Core();
 		for(var def : core_namespace.defs().entrySet()){
 			initial_env.defineCoreFunction(def.getKey(), def.getValue());
 		}
