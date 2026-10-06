@@ -1,37 +1,55 @@
 import exceptions.BaseException;
 import exceptions.SyntaxErrorException;
-import exceptions.TypeMismatchException;
 import tokenization.Token;
 import types.*;
 
-import java.util.ArrayList;
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.List;
 import java.util.Stack;
 
 public class Evaluator{
 
-	private final Stack<Token> stack_trace;
+	// closest thing to a union i could find..
+	private sealed interface ResultOrCall permits EvalResult, EvalCall{}
+	private record EvalResult(BaseType value) implements ResultOrCall{};
+	private record EvalCall(BaseType ast, Env env) implements ResultOrCall{};
+
+	private final Deque<Token> stack_trace;
 
 	public Evaluator(){
-		this.stack_trace = new Stack<>();
-	}
-
-	public BaseType evaluate(
-		BaseType lisp_type,
-		Env env,
-		Token stack_frame
-	) throws BaseException{
-
-		stack_trace.push(stack_frame);
-		final var result = eval(lisp_type, env);
-		stack_trace.pop();
-		return result;
+		this.stack_trace = new ArrayDeque<>();
 	}
 
 
+	public BaseType evaluate(BaseType ast, Env env, Token stack_frame)
+	throws BaseException {
 
-	private BaseType eval_list(ListType list, final Env env){
-		if(list.isEmpty()) return list;
+		while(true){
+			stack_trace.push(stack_frame);
+
+			final var result_or_call = switch(ast){
+				case final SymbolType s -> new EvalResult(env.get(s));
+				case final ListType l   -> eval_list(l, env);
+				default 		        -> new EvalResult(ast);
+			};
+
+			stack_trace.pop();
+
+			switch(result_or_call){
+				case final EvalResult eval_result -> {
+					return eval_result.value();
+				}
+				case final EvalCall eval_call -> {
+					env = eval_call.env;
+					ast = eval_call.ast;
+				}
+			}
+		}
+	}
+
+	private ResultOrCall eval_list(ListType list, final Env env){
+		if(list.isEmpty()) return new EvalResult(list);
 
 		// check if the first element is a reserved word
 		final var first_item = list.getFirst();
@@ -44,26 +62,27 @@ public class Evaluator{
 
 		//if the first member one is a function,  apply it
 		if(list.getFirst() instanceof final FunctionType first){
-			return first.apply(
+			return new EvalResult(first.apply(
 				env,
 				list.token(), // we want the token where it was used, not defined
 				list.exceptTheFirstOne().toArray()
-			);
+			));
 		}
-		return list;
+		return new EvalResult(list);
 	}
 
-	private BaseType eval_reserved_word(
-		ReservedWordType reserved_word,
-		ListType params,
-		Env env
+	private ResultOrCall eval_reserved_word(
+		final ReservedWordType reserved_word,
+		final ListType params,
+		final Env env
 	){
 		// when it's a list, check if the first item is a reserved word
 		return switch(reserved_word.value()){
 		 	case ReservedWord.VAR -> {
 				defineSymbols(env, params);
-				yield new TrueType(reserved_word.token());
+				yield new EvalResult(new TrueType(reserved_word.token()));
 			}
+
 			case ReservedWord.SCOPE -> {
 				//TODO: throw when wrong number of args?
 				//TODO: throw when both are not lists?
@@ -75,23 +94,24 @@ public class Evaluator{
 				if(bindings instanceof ListType b){
 					defineSymbols(new_env, b);
 				}
-				yield evaluate(result, new_env, reserved_word.token());
+				yield new EvalCall(result, new_env);
 			}
-			case ReservedWord.LAMBDA -> make_lambda(reserved_word, params);
+
+			case ReservedWord.LAMBDA -> new EvalResult(make_lambda(reserved_word, params));
 			case ReservedWord.FUNC -> {
 				//TODO: how to make this more strict?
 				final var lambda = make_lambda(reserved_word, params.exceptTheFirstOne());
 				final BaseType[] symbol_def = {params.getFirst(), lambda};
 				defineSymbols(env, new ListType(reserved_word.token(), symbol_def));
-				yield new TrueType(reserved_word.token());
+				yield new EvalResult(new TrueType(reserved_word.token()));
 			}
 			case ReservedWord.DO -> {
 				// evaluate all params and return the last one
-				if(params.isEmpty()) yield new NullType(params.token());
+				if(params.isEmpty()) yield new EvalResult(new NullType(params.token()));
 				for(final var type : params.exceptTheLastOne()){
 					evaluate(type, env, type.token());
 				}
-				yield evaluate(params.getLast(), env, reserved_word.token());
+				yield new EvalCall(params.getLast(), env);
 			}
 			case ReservedWord.IF -> {
 				//TODO: i need to bring here the require_args function from the Core
@@ -108,9 +128,9 @@ public class Evaluator{
 					: params.get(2);
 
 				if(evaluate(condition, env, reserved_word.token()).isTruthy()){
-					yield evaluate(case_true, env, reserved_word.token());
+					yield new EvalCall(case_true, env);
 				}else{
-					yield evaluate(case_false, env, reserved_word.token());
+					yield new EvalCall(case_false, env);
 				}
 			}
 			default -> throw new SyntaxErrorException(
@@ -119,15 +139,6 @@ public class Evaluator{
 			);
 		};
 	}
-
-	private BaseType eval(BaseType lisp_type, Env env){
-		return switch(lisp_type){
-			case SymbolType s -> env.get(s);
-			case ListType l   -> eval_list(l, env);
-			default 		  -> lisp_type;
-		};
-	}
-
 
 	private BaseType make_lambda(final ReservedWordType reserved_word, final ListType list){
 		//TODO: require proper amount of params
@@ -153,16 +164,15 @@ public class Evaluator{
 
 	}
 
-
 	//TODO: should this go somewhere else?
 	private void defineSymbols(
-		Env env,
-		ListType bindings
+		final Env env,
+		final ListType bindings
 	) throws BaseException{
 		try{
 			bindings.toMap().forEach((a, b) -> {
 				//TODO: throw when b does not exist, which happens with odd number of args
-				if(a instanceof SymbolType symbol){
+				if(a instanceof final SymbolType symbol){
 					env.defineSymbol(symbol, evaluate(b, env, symbol.token()));
 				}else{
 					throw new SyntaxErrorException(
@@ -171,9 +181,7 @@ public class Evaluator{
 					);
 				}
 			});
-
-		}catch(SyntaxErrorException e){ throw e;
-		}catch(IndexOutOfBoundsException e){
+		}catch(final IndexOutOfBoundsException e){
 			//TODO: ideally we would point to the symbol missing its value
 			//      but at this point we've already extracted it into "a" above
 			throw new SyntaxErrorException(
@@ -183,7 +191,7 @@ public class Evaluator{
 		}
 	}
 
-	public List<Token> stack_trace(){
+	public Deque<Token> stack_trace(){
 		return stack_trace;
 	}
 
