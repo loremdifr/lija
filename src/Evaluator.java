@@ -60,30 +60,29 @@ public class Evaluator{
 		// for all other lists, we evaluate all members
 		list = list.map(l_type -> evaluate(l_type, env, l_type.token()));
 
-		//if the first member is a function, apply it
+		// NOTE: For function invokation, we want the token for where the
+		//       function was used, not defined
+		final var fn_token = list.token();
+
+		// for core functions we simply apply them
 		if(list.getFirst() instanceof FunctionType fn_type){
-			return new EvalResult(fn_type.apply(
+			final var fn_result = fn_type.apply(
 				env,
-				list.token(), // we want the token where it was used, not defined
+				fn_token,
 				list.exceptTheFirstOne().toArray()
-			));
+			);
+			return new EvalResult(fn_result);
 		}
 
-		//if the first member is a function, apply it
+		// for user defined functions, do tco
 		if(list.getFirst() instanceof UserFunctionType user_fn){
-			//TODO: I guess i need to bind the args or something..?
 			final var fn_args = list.exceptTheFirstOne().toArray();
-			return new EvalCall(
-				user_fn.fn_body(),
-				new Env(
-					user_fn.env(),
-					user_fn.params(),
-					new ListType(
-						list.token(), // we want the token where it was used, not defined
-						fn_args
-					)
-				)
+			final var fn_env = new Env(
+				user_fn.env(),
+				user_fn.params(),
+				new ListType(fn_token, fn_args)
 			);
+			return new EvalCall(user_fn.fn_body(), fn_env);
 		}
 
 		return new EvalResult(list);
