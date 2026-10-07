@@ -5,23 +5,23 @@ import types.*;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
-import java.util.List;
-import java.util.Stack;
 
 public class Evaluator{
 
 	// closest thing to a union i could find..
 	private sealed interface ResultOrCall permits EvalResult, EvalCall{}
-	private record EvalResult(BaseType value) implements ResultOrCall{};
-	private record EvalCall(BaseType ast, Env env) implements ResultOrCall{};
+	private record EvalResult(BaseType value) implements ResultOrCall{}
+	private record EvalCall(BaseType ast, Env env) implements ResultOrCall{}
 
+	// fields
 	private final Deque<Token> stack_trace;
 
+	// constructor
 	public Evaluator(){
 		this.stack_trace = new ArrayDeque<>();
 	}
 
-
+	// methods
 	public BaseType evaluate(BaseType ast, Env env, Token stack_frame)
 	throws BaseException {
 
@@ -60,14 +60,32 @@ public class Evaluator{
 		// for all other lists, we evaluate all members
 		list = list.map(l_type -> evaluate(l_type, env, l_type.token()));
 
-		//if the first member one is a function,  apply it
-		if(list.getFirst() instanceof final FunctionType first){
-			return new EvalResult(first.apply(
+		//if the first member is a function, apply it
+		if(list.getFirst() instanceof FunctionType fn_type){
+			return new EvalResult(fn_type.apply(
 				env,
 				list.token(), // we want the token where it was used, not defined
 				list.exceptTheFirstOne().toArray()
 			));
 		}
+
+		//if the first member is a function, apply it
+		if(list.getFirst() instanceof UserFunctionType user_fn){
+			//TODO: I guess i need to bind the args or something..?
+			final var fn_args = list.exceptTheFirstOne().toArray();
+			return new EvalCall(
+				user_fn.fn_body(),
+				new Env(
+					user_fn.env(),
+					user_fn.params(),
+					new ListType(
+						list.token(), // we want the token where it was used, not defined
+						fn_args
+					)
+				)
+			);
+		}
+
 		return new EvalResult(list);
 	}
 
@@ -97,10 +115,14 @@ public class Evaluator{
 				yield new EvalCall(result, new_env);
 			}
 
-			case ReservedWord.LAMBDA -> new EvalResult(make_lambda(reserved_word, params));
+			case ReservedWord.LAMBDA -> new EvalResult(
+				make_user_function(reserved_word, params, env)
+			);
 			case ReservedWord.FUNC -> {
 				//TODO: how to make this more strict?
-				final var lambda = make_lambda(reserved_word, params.exceptTheFirstOne());
+				final var lambda = make_user_function(
+					reserved_word, params.exceptTheFirstOne(), env
+				);
 				final BaseType[] symbol_def = {params.getFirst(), lambda};
 				defineSymbols(env, new ListType(reserved_word.token(), symbol_def));
 				yield new EvalResult(new TrueType(reserved_word.token()));
@@ -140,20 +162,19 @@ public class Evaluator{
 		};
 	}
 
-	private BaseType make_lambda(final ReservedWordType reserved_word, final ListType list){
+	private UserFunctionType make_user_function(
+		final ReservedWordType reserved_word,
+		final ListType list,
+		final Env env
+	){
 		//TODO: require proper amount of params
 		final var a = list.get(0);
 		final var b = list.get(1);
 
 		if(a instanceof final ListType params
 		&& b instanceof final ListType fn_body){
-			return new FunctionType(
-				list.token(),
-				(fn_env, token, fn_args) -> evaluate(
-					fn_body,
-					new Env(fn_env, params, new ListType(token, fn_args)),
-					list.token()
-				)
+			return new UserFunctionType(
+				reserved_word.token(), fn_body, params, env
 			);
 		}
 
