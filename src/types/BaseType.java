@@ -25,4 +25,12 @@ abstract public class BaseType{
 		};
 	}
 
+	public String toSource(){
+		return this.toString();
+	}
+
+	public String toPrint(){
+		return this.toString();
+	}
+
 }

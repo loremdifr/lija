@@ -1,30 +1,94 @@
 package types;
 
-import tokenization.SourcePos;
 import tokenization.Token;
-import tokenization.TokenType;
 
 public class StringType extends AtomType<String>
 implements ContainerType{
 
+	public StringType(Token token, String str){
+		super(token, str);
+	}
+
 	public StringType(Token token){
-		super(
-			token,
-			token.str().trim()
-				.replaceAll("\\\"", "\"")
-				.replaceAll("\\n", "\n")
-				.replaceAll("\\\\\\\\", "\\\\")
-		);
+		this(token, unescape(token_to_str(token)));
 	}
 
 	@Override
 	public String toString(){
-		//escape chars
-		return this.value
-			.replaceAll("\n", "\\n")
-			.replaceAll("\"", "\\\"")
-			.replaceAll("\\\\", "\\\\\\\\")
-			;
+		return escape(value);
+	}
+
+	@Override
+	public String toSource(){
+		return '"' + escape(value) + '"';
+	}
+
+	@Override
+	public String toPrint(){
+		return value;
+	}
+
+	private static String token_to_str(Token token){
+		final var str = token.str().trim();
+		assert(str.charAt(0) == '"');
+		assert(str.charAt(str.length() - 1) == '"');
+		//remove the quotes:
+		return str.substring(1, str.length() - 1);
+	}
+
+	private static String unescape(String str){
+		var unescaped = new StringBuilder(str.length());
+		for(int i = 0; i < str.length(); i++){
+			final var curr_char = str.charAt(i);
+			if(curr_char != '\\'){
+				unescaped.append(curr_char);
+				continue;
+			}
+
+			if(i + 1 >= str.length()){
+				//this is the case when the string has
+				// a trailing slash for some reason
+				unescaped.append('\\');
+				break;
+			}
+
+			final var next_char = str.charAt(++i);
+			switch(next_char){
+				case '\\' -> unescaped.append("\\");
+				case '"'  -> unescaped.append("\"");
+				case 'n' -> unescaped.append("\n");
+				case 't' -> unescaped.append("\t");
+				case 'r' -> unescaped.append("\r");
+				case 'b' -> unescaped.append("\b");
+				case 'f' -> unescaped.append("\f");
+				case '0' -> unescaped.append("\0");
+				default -> {
+					unescaped.append('\\');
+					unescaped.append(next_char);
+				}
+			}
+		}
+
+		return unescaped.toString();
+	}
+
+	private static String escape(String str){
+		var escaped = new StringBuilder(str.length() + 2);
+		for(int i = 0; i < str.length(); i++){
+			switch(str.charAt(i)){
+				case '\\' -> escaped.append("\\\\");
+				case '"'  -> escaped.append("\\\"");
+				case '\n' -> escaped.append("\\n");
+				case '\t' -> escaped.append("\\t");
+				case '\r' -> escaped.append("\\r");
+				case '\b' -> escaped.append("\\b");
+				case '\f' -> escaped.append("\\f");
+				case '\0' -> escaped.append("\\0");
+				default -> escaped.append(str.charAt(i));
+			}
+		}
+
+		return escaped.toString();
 	}
 
 //	public SymbolType toSymbol(){

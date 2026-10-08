@@ -31,18 +31,55 @@ public class Core extends BaseNamespace{
 		defs.put("for",      Core::for_loop);
 		defs.put("while",    Core::while_loop);
 
+		//lists
+		defs.put("list",     Core::list);
+		defs.put("is_empty", Core::is_empty);
+		defs.put("count",    Core::count);
+
+		//type checking
+		defs.put("is_list",  Core::is_list);
+//		defs.put("is_string", Core::is_string);
+
+		//output
 		defs.put("print",    Core::print);
 		defs.put("println",  Core::println);
 		defs.put("printf",   Core::printf);
 
-		defs.put("list",     Core::list);
-		defs.put("is_list",  Core::is_list);
-		defs.put("is_empty", Core::is_empty);
-		defs.put("count",    Core::count);
+		//source, parse, "print readable" stuff
+		defs.put("print_source", Core::print_source);
+		defs.put("to_source_str", Core::to_source_str);
 
-		//TODO: string functions
+//		defs.put("str.parse", Core::str_parse);
+
+		//strings
+//		defs.put("str.from_file", Core::str_from_file);
+//		defs.put("str.concat", Core::str_concat);
+//		defs.put("str_length", Core::str_length);
+//		defs.put("str_trim", Core::str_trim);
+//		defs.put("str_uppercase", Core::str_uppercase);
+//		defs.put("str_lowercase", Core::str_lowercase);
+//		defs.put("str_split", Core::str_split);
+//		defs.put("str_replace", Core::str_replace);
+//		defs.put("str_char_at", Core::str_char_at);
+//		defs.put("str_to_int", Core::str_to_int);
+//		defs.put("str_to_float", Core::str_to_float);
+//		defs.put("str_from_int", Core::str_from_int);
+//		defs.put("str_from_float", Core::str_from_float);
+
 
 	}
+
+	private static BaseType print_source(Env env, Token token, BaseType[] fn_args){
+		require_args(1, fn_args.length, "print_source", token);
+		System.out.println(fn_args[0].toSource());
+		return new NullType(token);
+	}
+
+	private static BaseType to_source_str(Env env, Token token, BaseType[] fn_args){
+		require_args(1, fn_args.length, "to_source_str", token);
+		return new StringType(token, fn_args[0].toSource());
+	}
+
 
 	private static BaseType and(Env env, Token token, BaseType[] fn_args){
 		require_args(2, fn_args.length, "&&", token);
@@ -103,13 +140,13 @@ public class Core extends BaseNamespace{
 
 	private static BaseType print(Env env, Token token, BaseType[] fn_args){
 		require_args(1, fn_args.length, "print", token);
-		System.out.print(fn_args[0].toString());
+		System.out.print(fn_args[0].toPrint());
 		return new NullType(token);
 	}
 
 	private static BaseType println(Env env, Token token, BaseType[] fn_args){
 		require_args(1, fn_args.length, "println", token);
-		System.out.println(fn_args[0].toString());
+		System.out.println(fn_args[0].toPrint());
 		return new NullType(token);
 	}
 

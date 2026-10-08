@@ -40,7 +40,12 @@ public class Main{
 			final var out = new Printer().printString(
 				new ArrayList<>(evaluated_ast)
 			);
-			if(!out.isEmpty()) System.out.println(out);
+			if(!out.isEmpty()){
+				final var color_info = "\u001B[36m";
+				final var color_reset = "\u001B[0m";
+				final var out_prefix = "↪ ";
+				System.out.println(out_prefix + color_info + out + color_reset);
+			}
 		}catch(BaseException e){
 			print_exception(e);
 		}

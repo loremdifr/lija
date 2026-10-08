@@ -71,6 +71,7 @@ public class Lexer{
 	private void tokenize_line(String line){
 		var length = line.length();
 		while(current_pos < length){
+			var prev_char = (current_pos - 1 < 0) ? ' ' :  line.charAt(current_pos - 1);
 			var curr_char = line.charAt(current_pos);
 			var next_char = (current_pos < length - 1)
 				? line.charAt(current_pos + 1) : ' ';
@@ -119,7 +120,7 @@ public class Lexer{
 				case State.IN_STRING -> {
 					buffer.append(curr_char);
 					current_pos++;
-					if(curr_char == '"'){
+					if(curr_char == '"' && prev_char != '\\'){
 						this.submit_buffer(TokenType.STRING);
 						this.state = State.START;
 					}
