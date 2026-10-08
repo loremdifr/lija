@@ -3,10 +3,15 @@ package namespaces;
 import REPL.Evaluator;
 import REPL.Reader;
 import exceptions.MissingArgumentException;
+import exceptions.ReadFileErrorException;
+import exceptions.SyntaxErrorException;
 import exceptions.TypeMismatchException;
 import tokenization.Token;
 import types.*;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.function.BiFunction;
 
 public class Core extends BaseNamespace{
@@ -56,7 +61,7 @@ public class Core extends BaseNamespace{
 		defs.put("eval", Core::eval);
 
 		//strings
-//		defs.put("str.from_file", Core::str_from_file);
+		defs.put("str.from_file", Core::str_from_file);
 //		defs.put("str.concat", Core::str_concat);
 //		defs.put("str_length", Core::str_length);
 //		defs.put("str_trim", Core::str_trim);
@@ -88,6 +93,22 @@ public class Core extends BaseNamespace{
 
 		}
 		return first_arg;
+	}
+
+	private static BaseType str_from_file(Env env, Token token, BaseType[] fn_args){
+		require_args(1, fn_args.length, "str.from_file", token);
+		final var first_arg = fn_args[0];
+		if(first_arg instanceof StringType str){
+			try{
+				final var file_path    = Path.of(str.value());
+				final var file_content = Files.readString(file_path);
+				return new StringType(token, file_content);
+			}catch(IOException e){
+				throw new ReadFileErrorException(e, token.span());
+			}
+		}
+		throw new TypeMismatchException(StringType.class, first_arg, token.span());
+
 	}
 
 	private static BaseType print_source(Env env, Token token, BaseType[] fn_args){
