@@ -38,7 +38,7 @@ public class Main{
 
 	public static void read_eval_print(String in, Env repl_env, int line_offset){
 		try{
-			var ast = Reader.read_string(in, line_offset);
+			var ast = Reader.parse_string(in, line_offset);
 			var evaluated_ast = ast.stream().map(
 				lisp_type -> Evaluator.evaluate(
 					lisp_type, repl_env, ast.getFirst().token()

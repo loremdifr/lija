@@ -27,9 +27,9 @@ final public class Reader{
 		);
 	}
 
-	static public ArrayList<BaseType> read_string(
+	static public ArrayList<BaseType> parse_string(
 		String str, int token_line_offset
-		) throws SyntaxErrorException {
+	) throws SyntaxErrorException {
 		token_index = 0;
 		tokens      = new Lexer(str, token_line_offset).tokenize();
 

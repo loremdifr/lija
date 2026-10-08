@@ -87,7 +87,7 @@ public class Core extends BaseNamespace{
 		final var first_arg = fn_args[0];
 		if(first_arg instanceof StringType str){
 			//unpack string
-			return Reader.read_string(
+			return Reader.parse_string(
 				str.value(), 0
 			).getFirst();
 
