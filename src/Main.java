@@ -1,3 +1,6 @@
+import REPL.Evaluator;
+import REPL.Printer;
+import REPL.Reader;
 import exceptions.BaseException;
 import namespaces.Core;
 import types.*;
@@ -8,11 +11,9 @@ import java.util.Scanner;
 
 public class Main{
 
-	public static Evaluator evaluator;
 	public static List<String> source_lines;
 
 	public static void main(String[] args){
-		evaluator    = new Evaluator();
 		source_lines = new ArrayList<>();
 		var scanner  = new Scanner(System.in);
 		var rep_env = init_env();
@@ -32,12 +33,12 @@ public class Main{
 
 	public static void read_eval_print(String in, Env repl_env, int line_offset){
 		try{
-			var ast = new Reader().readString(in, line_offset);
+			var ast = Reader.read_string(in, line_offset);
 			var evaluated_ast = ast.stream().map(
-				lisp_type -> evaluator.evaluate(
+				lisp_type -> Evaluator.evaluate(
 					lisp_type, repl_env, ast.getFirst().token()
 			)).toList();
-			final var out = new Printer().printString(
+			final var out = Printer.print_ast(
 				new ArrayList<>(evaluated_ast)
 			);
 			if(!out.isEmpty()){
@@ -47,66 +48,11 @@ public class Main{
 				System.out.println(out_prefix + color_info + out + color_reset);
 			}
 		}catch(BaseException e){
-			print_exception(e);
+			Printer.print_exception(source_lines, e);
 		}
 	}
 
-	public static void print_exception(BaseException e){
-		// TODO: we should make sure we print the surrounding context
-		final var line = source_lines.get(
-			e.span().from().line()
-		);
 
-		//error highlight
-		final var from = e.span().from();
-		final var to   = e.span().to();
-		final var in_same_line = to.line() == from.line();
-		final var cols_before  = from.column();
-		final var cols_after   = in_same_line
-			? to.column() - cols_before
-			: line.length() - cols_before;
-
-		System.err.printf(
-			"error [%s] @ %d:%d: %s\n",
-			e.toString(),
-			from.line() + 1,
-			from.column() + 1,
-			e.getMessage()
-		);
-
-		// NOTE: we replace tabs to print more nicely, and ensure that the
-		//       pointer to error aligns properly
-		System.err.println(line.replace("\t", " "));
-		System.err.printf(
-			"%s%s%s\n",
-			" ".repeat(cols_before),
-			"^", //TODO: check edge
-			"~".repeat(Math.max(0, cols_after - 1))
-		);
-
-		//stack trace
-		if(!evaluator.stack_trace().isEmpty()){
-			System.err.println("stack trace:");
-			System.err.println("─┬──────────");
-			final var stack_trace = evaluator.stack_trace().iterator();
-			while(stack_trace.hasNext()){
-				final var stack_frame = stack_trace.next();
-				final var symbol_prefix = stack_trace.hasNext()
-					? "├─►"
-					: "╰─►";
-				System.err.printf(
-					" %s %s (%d:%d)\n",
-					symbol_prefix,
-					stack_frame.str(),
-					stack_frame.span().from().line() + 1,
-					stack_frame.span().from().column() + 1
-				);
-			}
-		}
-
-		System.err.flush();
-		System.out.println(); // idk why flush doesn't work here
-	}
 
 	public static Env init_env(){
 		var initial_env = new Env(null);

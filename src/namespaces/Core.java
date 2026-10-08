@@ -1,5 +1,7 @@
 package namespaces;
 
+import REPL.Evaluator;
+import REPL.Reader;
 import exceptions.MissingArgumentException;
 import exceptions.TypeMismatchException;
 import tokenization.Token;
@@ -49,7 +51,9 @@ public class Core extends BaseNamespace{
 		defs.put("print_source", Core::print_source);
 		defs.put("to_source_str", Core::to_source_str);
 
-//		defs.put("str.parse", Core::str_parse);
+		defs.put("str.parse", Core::str_parse);
+
+		defs.put("eval", Core::eval);
 
 		//strings
 //		defs.put("str.from_file", Core::str_from_file);
@@ -65,8 +69,25 @@ public class Core extends BaseNamespace{
 //		defs.put("str_to_float", Core::str_to_float);
 //		defs.put("str_from_int", Core::str_from_int);
 //		defs.put("str_from_float", Core::str_from_float);
+	}
 
+	private static BaseType eval(Env env, Token token, BaseType[] fn_args){
+		require_args(1, fn_args.length, "eval", token);
+		final var first_arg = fn_args[0];
+		return Evaluator.evaluate(first_arg, env, token);
+	}
 
+	private static BaseType str_parse(Env env, Token token, BaseType[] fn_args){
+		require_args(1, fn_args.length, "str.parse", token);
+		final var first_arg = fn_args[0];
+		if(first_arg instanceof StringType str){
+			//unpack string
+			return Reader.read_string(
+				str.value(), 0
+			).getFirst();
+
+		}
+		return first_arg;
 	}
 
 	private static BaseType print_source(Env env, Token token, BaseType[] fn_args){

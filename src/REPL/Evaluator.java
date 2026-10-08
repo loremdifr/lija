@@ -1,3 +1,5 @@
+package REPL;
+
 import exceptions.BaseException;
 import exceptions.SyntaxErrorException;
 import tokenization.Token;
@@ -14,15 +16,19 @@ public class Evaluator{
 	private record EvalCall(BaseType ast, Env env) implements ResultOrCall{}
 
 	// fields
-	private final Deque<Token> stack_trace;
+	static private final Deque<Token> stack_trace;
 
 	// constructor
-	public Evaluator(){
-		this.stack_trace = new ArrayDeque<>();
+	static {
+		stack_trace = new ArrayDeque<>();
 	}
 
 	// methods
-	public BaseType evaluate(BaseType ast, Env env, Token stack_frame)
+	static public Deque<Token> stack_trace(){
+		return stack_trace;
+	}
+
+	static public BaseType evaluate(BaseType ast, Env env, Token stack_frame)
 	throws BaseException {
 
 		while(true){
@@ -48,7 +54,7 @@ public class Evaluator{
 		}
 	}
 
-	private ResultOrCall eval_list(ListType list, final Env env){
+	static private ResultOrCall eval_list(ListType list, final Env env){
 		if(list.isEmpty()) return new EvalResult(list);
 
 		// check if the first element is a reserved word
@@ -88,7 +94,7 @@ public class Evaluator{
 		return new EvalResult(list);
 	}
 
-	private ResultOrCall eval_reserved_word(
+	static private ResultOrCall eval_reserved_word(
 		final ReservedWordType reserved_word,
 		final ListType params,
 		final Env env
@@ -161,7 +167,7 @@ public class Evaluator{
 		};
 	}
 
-	private UserFunctionType make_user_function(
+	static private UserFunctionType make_user_function(
 		final ReservedWordType reserved_word,
 		final ListType list,
 		final Env env
@@ -185,7 +191,7 @@ public class Evaluator{
 	}
 
 	//TODO: should this go somewhere else?
-	private void defineSymbols(
+	static private void defineSymbols(
 		final Env env,
 		final ListType bindings
 	) throws BaseException{
@@ -211,8 +217,5 @@ public class Evaluator{
 		}
 	}
 
-	public Deque<Token> stack_trace(){
-		return stack_trace;
-	}
 
 }
