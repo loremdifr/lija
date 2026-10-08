@@ -2,8 +2,13 @@ package tokenization;
 
 public enum TokenType{
 	SYMBOL,
+	CHAR,
 	STRING,
 	COMMENT,
 	OPEN_PARENS,
 	CLOSE_PARENS,
+	OPEN_BRACKETS,
+	CLOSE_BRACKETS,
+	OPEN_CURLY,
+	CLOSE_CURLY,
 }

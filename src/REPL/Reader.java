@@ -11,7 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
-public class Reader{
+final public class Reader{
 
 	static private List<Token> tokens;
 	static private int token_index;
@@ -19,6 +19,12 @@ public class Reader{
 	static {
 		tokens = new ArrayList<>();
 		token_index = 0;
+	}
+
+	private Reader(){
+		throw new UnsupportedOperationException(
+			"this class is static no need to instantiate."
+		);
 	}
 
 	static public ArrayList<BaseType> read_string(
@@ -55,7 +61,18 @@ public class Reader{
 		return read_atom();
 	}
 
-	static private ListType read_list() throws SyntaxErrorException{
+	static private ListType read_list()
+	throws SyntaxErrorException {
+		//TODO: the way the open parens error work is not correct
+		// - need to add a counter so i know which paren is the one that wasn't closed
+		// - might need to keep a stack of the location of all parens so i can check if they're closed?
+
+		//example:
+		// correct:   (a (b c) d (e f (g h (j (k l m n o)) i)))
+		// error:     (a (b c) d (e f (g h (j (k l m n o ) i)))
+		//                                    ^~~~~~~~~~
+		// always innermost makes more sense no?
+
 		next(); //skip open parens
 		if(token_index >= tokens.size()){
 			throw new MissingCloseParensException(
@@ -66,7 +83,7 @@ public class Reader{
 		while(true){
 			if(token_index >= tokens.size()){
 				throw new MissingCloseParensException(
-					list.token().span()
+					prev().span()
 				);
 			}
 			if(peek().type() == TokenType.CLOSE_PARENS){

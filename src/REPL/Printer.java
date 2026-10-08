@@ -6,7 +6,14 @@ import types.*;
 import java.util.ArrayList;
 import java.util.List;
 
-public class Printer{
+final public class Printer{
+
+	private Printer(){
+		throw new UnsupportedOperationException(
+			"this class is static no need to instantiate."
+		);
+	}
+
 	static public String print_ast(ArrayList<BaseType> lisp_type_list){
 		var str_builder = new StringBuilder();
 		for(BaseType lisp_type : lisp_type_list){
@@ -33,7 +40,7 @@ public class Printer{
 
 		System.err.printf(
 			"error [%s] @ %d:%d: %s\n",
-			e.toString(),
+			e,
 			from.line() + 1,
 			from.column() + 1,
 			e.getMessage()

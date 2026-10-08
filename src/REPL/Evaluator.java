@@ -8,7 +8,7 @@ import types.*;
 import java.util.ArrayDeque;
 import java.util.Deque;
 
-public class Evaluator{
+final public class Evaluator{
 
 	// closest thing to a union i could find..
 	private sealed interface ResultOrCall permits EvalResult, EvalCall{}
@@ -21,6 +21,12 @@ public class Evaluator{
 	// constructor
 	static {
 		stack_trace = new ArrayDeque<>();
+	}
+
+	private Evaluator(){
+		throw new UnsupportedOperationException(
+			"this class is static no need to instantiate."
+		);
 	}
 
 	// methods

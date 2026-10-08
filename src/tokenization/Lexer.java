@@ -1,5 +1,10 @@
 package tokenization;
 
+import exceptions.MissingCloseDoubleQuoteException;
+import exceptions.MissingCloseParensException;
+import exceptions.MissingCloseSingleQuoteException;
+import exceptions.SyntaxErrorException;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Set;
@@ -9,9 +14,10 @@ public class Lexer{
 	private enum State {
 		START,
 		IN_SYMBOL,
+		IN_CHAR,
 		IN_STRING,
 		IN_COMMENTS,
-	};
+	}
 
 	private State state;
 	final private ArrayList<String> lines;
@@ -78,11 +84,15 @@ public class Lexer{
 			switch(this.state){
 				case START -> {
 					switch(curr_char){
-						case '\t','\f','\n','\r',' ',',' -> {
+						case '\t','\f','\n','\r',' ',',',';' -> {
 						}
 						case '"' -> {
 							buffer.append(curr_char);
 							state = State.IN_STRING;
+						}
+						case '\'' -> {
+							buffer.append(curr_char);
+							state = State.IN_CHAR;
 						}
 						case '/' -> {
 							if(next_char == '/'){
@@ -98,16 +108,32 @@ public class Lexer{
 							buffer.append(curr_char);
 							this.submit_buffer(TokenType.CLOSE_PARENS);
 						}
+						case '[' -> {
+							buffer.append(curr_char);
+							this.submit_buffer(TokenType.OPEN_BRACKETS);
+						}
+						case ']' -> {
+							buffer.append(curr_char);
+							this.submit_buffer(TokenType.CLOSE_BRACKETS);
+						}
+						case '{' -> {
+							buffer.append(curr_char);
+							this.submit_buffer(TokenType.OPEN_CURLY);
+						}
+						case '}' -> {
+							buffer.append(curr_char);
+							this.submit_buffer(TokenType.CLOSE_CURLY);
+						}
 						default -> {
 							buffer.append(curr_char);
 							state = State.IN_SYMBOL;
 						}
-					};
+					}
 					token_pos = current_pos;
 					current_pos++;
 				}
 
-				case State.IN_SYMBOL -> {
+				case IN_SYMBOL -> {
 					if(this.delimiters.contains(curr_char)){
 						this.submit_buffer(TokenType.SYMBOL);
 						state = State.START;
@@ -117,7 +143,16 @@ public class Lexer{
 					}
 				}
 
-				case State.IN_STRING -> {
+				case IN_CHAR -> {
+					buffer.append(curr_char);
+					current_pos++;
+					if(curr_char == '\'' && prev_char != '\\'){
+						this.submit_buffer(TokenType.CHAR);
+						this.state = State.START;
+					}
+				}
+
+				case IN_STRING -> {
 					buffer.append(curr_char);
 					current_pos++;
 					if(curr_char == '"' && prev_char != '\\'){
@@ -126,7 +161,7 @@ public class Lexer{
 					}
 				}
 
-				case State.IN_COMMENTS -> {
+				case IN_COMMENTS -> {
 					if(curr_char == '\n'){
 						this.submit_buffer(TokenType.COMMENT);
 						this.state = State.START;
@@ -139,7 +174,7 @@ public class Lexer{
 		}
 	}
 
-	public ArrayList<Token> tokenize(){
+	public ArrayList<Token> tokenize() throws IllegalArgumentException{
 		tokens.clear();
 
 		while(!lines.isEmpty()){
@@ -152,14 +187,20 @@ public class Lexer{
 			current_line++;
 		}
 
+
+		final var last_span = new SourceSpan(
+			new SourcePos(token_line + token_line_offset, token_pos),
+			new SourcePos(current_line + token_line_offset, current_pos)
+		);
+
 		//if we don't do this we risk skipping the last one!
 		switch(state) {
-			case State.IN_SYMBOL   -> submit_buffer(TokenType.SYMBOL);
-			case State.IN_COMMENTS -> submit_buffer(TokenType.COMMENT);
-			case State.IN_STRING   -> submit_buffer(TokenType.STRING);
-			case State.START       -> {}
-			default -> throw new IllegalArgumentException("syntax error");
-		};
+			case IN_SYMBOL   -> submit_buffer(TokenType.SYMBOL);
+			case IN_COMMENTS -> submit_buffer(TokenType.COMMENT);
+			case START       -> {}
+			case IN_STRING   -> throw new MissingCloseDoubleQuoteException(last_span);
+			case IN_CHAR     -> throw new MissingCloseSingleQuoteException(last_span);
+		}
 
 		return tokens;
 	}

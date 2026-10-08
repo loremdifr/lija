@@ -11,6 +11,7 @@ import java.util.Scanner;
 
 public class Main{
 
+	//TODO: should this be a stack since I'm only ever operating at the top?
 	public static List<String> source_lines;
 
 	public static void main(String[] args){
@@ -26,6 +27,10 @@ public class Main{
 			String in = scanner.nextLine();
 			if(in.startsWith("exit")) return;
 			if(in.isEmpty()) continue;
+
+			//TODO: idk if this should advance when the line had a syntax error?
+			//      that kinda makes the repl have wrong code that cannot be fixed, no?
+
 			source_lines.add(in);
 			read_eval_print(in, rep_env, source_lines.size() - 1);
 		}
