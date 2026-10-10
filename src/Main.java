@@ -19,9 +19,35 @@ public class Main{
 		var scanner  = new Scanner(System.in);
 		var rep_env  = init_env();
 
-		System.out.println("");
+		System.out.println();
 		System.out.println("(๑❛ᴗ❛๑) lija v0.1");
 		System.out.println("~~~~~~~~~~~~~~~~~");
+		System.out.println();
+
+		//import the program core
+		System.out.println("> evaluating core stuff...");
+		read_eval_print(
+			"(func run (file_path) (eval (str.parse (str.from_file file_path))))",
+			rep_env, 0
+		);
+
+		//check arguments
+		System.out.println("> checking args...");
+		if(args.length == 0){
+			print_output("no args!");
+		}else{
+			// first arg is the file we expect, so grab that one
+			final var file_path = args[0];
+			print_output("running program: " + file_path);
+			read_eval_print(
+				"(run %s)".formatted('"'+file_path+'"'),
+				rep_env, 0);
+
+			//TODO: we want to set the other args in the environment
+			//      and add a way for programs to use it
+		}
+
+
 		System.out.println();
 
 		while(true){
@@ -48,15 +74,20 @@ public class Main{
 			final var out = Printer.print_ast(
 				new ArrayList<>(evaluated_ast)
 			);
-			if(!out.isEmpty()){
-				final var color_info = "\u001B[36m";
-				final var color_reset = "\u001B[0m";
-				final var out_prefix = "↪ ";
-				System.out.println(out_prefix + color_info + out + color_reset);
-			}
+			print_output(out);
 		}catch(BaseException e){
 			Printer.print_exception(source_lines, e);
 		}
+	}
+
+	public static void print_output(String output){
+		if(output.isEmpty()) return;
+		final var color_info = "\u001B[36m";
+		final var color_reset = "\u001B[0m";
+		final var out_prefix = "↪ ";
+		System.out.println(
+			out_prefix + color_info + output + color_reset
+		);
 	}
 
 
