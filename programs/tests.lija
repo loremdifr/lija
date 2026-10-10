@@ -1,20 +1,32 @@
-//run and load a file
-(func run (file_path) (eval (str.parse (str.from_file file_path))))
+(println "running tests")
+(println "=============")
+
+// test param binding
+(println "1. param binding:")
+(var usr "admin")
+(var pwd "admin123") // please do not leak
+//(func login (username, password) (if (== pasword "admin123") (if (== username "admin") "Logged in as admin!" "Wrong Username") "Wrong Password"))
+(func login (username, password) (if (== password "admin123") (if (== username "admin") "> works!" "> fails") "> fails"))
+(println (login usr pwd))
+
 
 // test scoped vars
+(println "2. scoped vars:")
 (var declared_globally 30)
 
 (func test_scoped_vars () {
     (var declared_in_func 10)
     (if (declared_in_func) {
         (var declared_in_if 20)
-        (println "this should work: " declared_in_if)
-        (println "this should work: " declared_in_func)
-        (println "this should work: " declared_globally)
+        (println "> this should work: " declared_in_if)
+        (println "> this should work: " declared_in_func)
+        (println "> this should work: " declared_globally)
     })
-    (println "this should fail: " declared_in_if)
+    (println "> this should fail: " declared_in_if)
 })
 
 (test_scoped_vars) //call the function
-//(println "this should also fail: " declared_in_func) //it fails for an amazing reason
-(println "but this should work: " declared_globally)
+//(println "> this should also fail: " declared_in_func) //it fails for an amazing reason
+(println "> but this should work: " declared_globally)
+
+//
