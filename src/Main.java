@@ -2,9 +2,14 @@ import REPL.Evaluator;
 import REPL.Printer;
 import REPL.Reader;
 import exceptions.BaseException;
+import exceptions.ReadFileErrorException;
 import namespaces.Core;
+import tokenization.SourceSpan;
 import types.*;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
@@ -14,51 +19,43 @@ public class Main{
 	//TODO: should this be a stack since I'm only ever operating at the top?
 	public static List<String> source_lines;
 
-	public static void main(String[] args){
+	public static void main(String[] args) throws IOException{
 		source_lines = new ArrayList<>();
-		var scanner  = new Scanner(System.in);
-		var rep_env  = init_env();
 
-		System.out.println();
-		System.out.println("( òᴗó)ↄ🥐 lija v0.1");
-		System.out.println("~~~~~~~~~~~~~~~~~~~");
-		System.out.println();
-
-		//import the program core
-//		print_prompt(-1);
-//		System.out.println("evaluating core stuff...");
-//		read_eval_print(
-//			"(func run (file_path) (eval (str.parse (str.from_file file_path))))",
-//			rep_env, 0
-//		);
-
-		//check arguments
-//		print_prompt(-1);
-//		System.out.println("checking args...");
 		if(args.length == 0){
-//			print_output("no args!");
+			System.out.println();
+			System.out.println("( òᴗó)ↄ🥐 lija v0.1");
+			System.out.println("~~~~~~~~~~~~~~~~~~~");
+			System.out.println();
+			repl();
 		}else{
-			// first arg is the file we expect, so grab that one
-			//TODO: need to actually load this into the source_lines for the printer to show errors!
-			final var file_path = args[0];
-			print_output("running program: " + file_path);
-			//source_lines.add(in); this doesnt work because the actual lines are inside the ast now!
-			read_eval_print(
-				"(run %s)".formatted('"'+file_path+'"'),
-				rep_env, 0);
-
 			//TODO: we want to set the other args in the environment
 			//      and add a way for programs to use it
+			final var file_path = Path.of(args[0]);
+			run_from_file(file_path);
 		}
+	}
 
-		print_prompt(-1);
-		System.out.println("...starting repl!");
-		System.out.println();
+	public static void run_from_file(Path file_path) throws IOException{
+		final var file_content = Files.readString(file_path);
+		source_lines.addAll(List.of(
+			file_content.split("\n")
+		));
 
+		read_eval_print(file_content, init_env(), 0);
+	}
+
+	public static void repl(){
+		var scanner = new Scanner(System.in);
+		var rep_env = init_env();
 		while(true){
 			print_prompt(source_lines.size() + 1);
 			String in = scanner.nextLine();
-			if(in.startsWith("exit")) return;
+			if(in.startsWith("exit")
+			|| in.startsWith("quit")){
+				print_output("( óᴗò)ゞ ~bye");
+				return;
+			}
 			if(in.isEmpty()) continue;
 
 			//TODO: the repl should actually only evaluate once the braces are balanced

@@ -37,7 +37,7 @@ final public class Reader{
 				"_",
 				".",  //TODO: allowed dot until we add proper modules!
 				"+", "-", "*", "/", "%",
-				"&&", "||", "!",
+				"&&", "||", "!", "=",
 				"<", ">", "<=", ">=", "==", "!="
 			)
 		).collect(Collectors.toSet());
