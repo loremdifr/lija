@@ -149,7 +149,9 @@ public class Lexer{
 			token_line = current_line;
 			token_pos = current_pos;
 
-			var line = lines.removeFirst();
+			// NOTE: the linebreak got eaten by the split, so we add it back
+			//       because we use it to stop a comment!
+			final var line = lines.removeFirst() + '\n';
 			tokenize_line(line);
 			current_line++;
 		}

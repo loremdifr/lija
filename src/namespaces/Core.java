@@ -59,6 +59,7 @@ public class Core extends BaseNamespace{
 		defs.put("str.parse", Core::str_parse);
 
 		defs.put("eval", Core::eval);
+//		defs.put("run", Core::run);
 
 		//strings
 		defs.put("str.from_file", Core::str_from_file);
@@ -74,7 +75,12 @@ public class Core extends BaseNamespace{
 //		defs.put("str.to_float", Core::str_to_float);
 //		defs.put("str.from_int", Core::str_from_int);
 //		defs.put("str.from_float", Core::str_from_float);
+
+
+		//TODO: assert for testing?
+
 	}
+
 
 	private static BaseType eval(Env env, Token token, BaseType[] fn_args){
 		require_args(1, fn_args.length, "eval", token);
@@ -87,9 +93,13 @@ public class Core extends BaseNamespace{
 		final var first_arg = fn_args[0];
 		if(first_arg instanceof StringType str){
 			//unpack string
-			return Reader.parse_string(
+			final var parsed_ast = Reader.parse_string(
 				str.value(), 0
-			).getFirst();
+			);
+			//it's possible the string is empty or only full of comments:
+			return parsed_ast.isEmpty()
+				? new NullType(token)
+				: new ListType(token, parsed_ast);
 
 		}
 		return first_arg;
@@ -188,12 +198,17 @@ public class Core extends BaseNamespace{
 
 	private static BaseType println(Env env, Token token, BaseType[] fn_args){
 		require_args(1, fn_args.length, "println", token);
-		System.out.println(fn_args[0].toPrint());
+		var out = new StringBuilder();
+		for(var arg : fn_args){
+			out.append(arg.toPrint());
+		}
+		System.out.println(out);
 		return new NullType(token);
 	}
 
 	private static BaseType printf(Env env, Token token, BaseType[] fn_args){
 		require_args(2, fn_args.length, "printf", token);
+		//str.fmt "string ${test} interpolation"
 		//TODO:
 		return new NullType(token);
 	}

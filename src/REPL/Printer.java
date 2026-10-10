@@ -39,37 +39,47 @@ final public class Printer{
 			: line.length() - cols_before;
 
 		System.err.printf(
-//			"( ꩜ ᯅ ꩜;)"
-			"( ╯'□')╯︵ error [%s] @ %d:%d: %s\n",
+			"(ᵕ꩜ᯅ꩜) error [%s] @ %d:%d:\n",
 			e,
 			from.line() + 1,
-			from.column() + 1,
-			e.getMessage()
+			from.column() + 1
+
 		);
+
+
+		final var left_margin = " %s %s";
+		final var line_number = "" + (from.line() + 1);
+		final var empty_line_number = " ".repeat(line_number.length());
+
+		System.err.printf(left_margin, empty_line_number, "╭");
+		System.err.println("─".repeat(18));
+		System.err.printf(left_margin, line_number, "│ ");
 
 		// NOTE: we replace tabs to print more nicely, and ensure that the
 		//       pointer to error aligns properly
 		System.err.println(line.replace("\t", " "));
+		System.err.printf(left_margin, empty_line_number, "│ ");
 		System.err.printf(
-			"%s%s%s\n",
+			"%s%s%s %s\n",
 			" ".repeat(cols_before),
 			"^", //TODO: check edge
-			"~".repeat(Math.max(0, cols_after - 1))
+			"~".repeat(Math.max(0, cols_after - 1)),
+			e.getMessage()
 		);
 
 		//stack trace
 		if(!Evaluator.stack_trace().isEmpty()){
-			System.err.println("stack trace:");
-			System.err.println("─┬──────────");
 			final var stack_trace = Evaluator.stack_trace().iterator();
+			int stack_counter = 1;
+
+			System.err.println();
+			System.err.println("(╭ರ_•́)? stack trace:");
+
 			while(stack_trace.hasNext()){
 				final var stack_frame = stack_trace.next();
-				final var symbol_prefix = stack_trace.hasNext()
-					? "├─►"
-					: "╰─►";
 				System.err.printf(
-					" %s %s (%d:%d)\n",
-					symbol_prefix,
+					" %s⤷ %s (%d:%d)\n",
+					" ".repeat(stack_counter++),
 					stack_frame.str(),
 					stack_frame.span().from().line() + 1,
 					stack_frame.span().from().column() + 1
@@ -79,5 +89,6 @@ final public class Printer{
 
 		System.err.flush();
 		System.out.println(); // idk why flush doesn't work here
+		System.out.println();
 	}
 }

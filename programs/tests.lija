@@ -1,0 +1,20 @@
+//run and load a file
+(func run (file_path) (eval (str.parse (str.from_file file_path))))
+
+// test scoped vars
+(var declared_globally 30)
+
+(func test_scoped_vars () {
+    (var declared_in_func 10)
+    (if (declared_in_func) {
+        (var declared_in_if 20)
+        (println "this should work: " declared_in_if)
+        (println "this should work: " declared_in_func)
+        (println "this should work: " declared_globally)
+    })
+    (println "this should fail: " declared_in_if)
+})
+
+(test_scoped_vars) //call the function
+//(println "this should also fail: " declared_in_func) //it fails for an amazing reason
+(println "but this should work: " declared_globally)

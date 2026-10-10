@@ -17,10 +17,12 @@ public class Main{
 	public static void main(String[] args){
 		source_lines = new ArrayList<>();
 		var scanner  = new Scanner(System.in);
-		var rep_env = init_env();
+		var rep_env  = init_env();
 
-		System.out.println("compiler repl test");
-		System.out.println("══════════════════");
+		System.out.println("");
+		System.out.println("(๑❛ᴗ❛๑) lija v0.1");
+		System.out.println("~~~~~~~~~~~~~~~~~");
+		System.out.println();
 
 		while(true){
 			System.out.printf("$repl:%s> ", source_lines.size() + 1);
