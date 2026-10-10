@@ -90,8 +90,8 @@ public class Lexer{
 						case '\'' -> state = State.IN_CHAR;
 						case '('  -> submit_buffer(TokenType.OPEN_PARENS);
 						case ')'  -> submit_buffer(TokenType.CLOSE_PARENS);
-						case '['  -> submit_buffer(TokenType.OPEN_BRACKETS);
-						case ']'  -> submit_buffer(TokenType.CLOSE_BRACKETS);
+						case '['  -> submit_buffer(TokenType.OPEN_SQUARE);
+						case ']'  -> submit_buffer(TokenType.CLOSE_SQUARE);
 						case '{'  -> submit_buffer(TokenType.OPEN_CURLY);
 						case '}'  -> submit_buffer(TokenType.CLOSE_CURLY);
 						case '/'  -> state = (next_char == '/')

@@ -37,6 +37,7 @@ public class Main{
 			print_output("no args!");
 		}else{
 			// first arg is the file we expect, so grab that one
+			//TODO: need to actually load this into the source_lines for the printer to show errors!
 			final var file_path = args[0];
 			print_output("running program: " + file_path);
 			read_eval_print(

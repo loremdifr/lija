@@ -49,32 +49,28 @@ final public class Reader{
 		return tokens.get(token_index);
 	}
 
-//	static private Token prev(){
-//		return tokens.get(Math.max(0, token_index-1));
-//	}
-
 	static private BaseType read_form() throws SyntaxErrorException{
 		final var curr_token = peek();
 
 		//TODO: later we will split these
 		return switch(curr_token.type()){
-			case TokenType.OPEN_PARENS   -> read_list();
-			case TokenType.OPEN_BRACKETS -> read_list();
-			case TokenType.OPEN_CURLY    -> read_list();
+			case OPEN_PARENS -> read_list(BraceType.PARENS);
+			case OPEN_SQUARE -> read_list(BraceType.SQUARE);
+			case OPEN_CURLY  -> read_list(BraceType.CURLY);
 			default -> read_atom();
 		};
 	}
 
-	static private ListType read_list()
+	static private ListType read_list(BraceType brace_type)
 	throws SyntaxErrorException {
 		//skip open braces and push to brace_stack
 		try{
 			brace_stack_push(next());
-			final var list = new ListType(peek());
+			final var list = new ListType(peek(), brace_type);
 			while(true){
 				if(peek().type() == TokenType.CLOSE_PARENS
 				|| peek().type() == TokenType.CLOSE_CURLY
-				|| peek().type() == TokenType.CLOSE_BRACKETS){
+				|| peek().type() == TokenType.CLOSE_SQUARE){
 					//skip close parens and pop brace_stack
 					brace_stack_pop(next());
 					break;
@@ -153,9 +149,9 @@ final public class Reader{
 	static private void brace_stack_push(Token open_brace)
 	throws SyntaxErrorException{
 		final var brace_type = switch(open_brace.type()){
-			case TokenType.OPEN_PARENS   -> (BraceType.PARENS);
-			case TokenType.OPEN_BRACKETS -> (BraceType.SQUARE);
-			case TokenType.OPEN_CURLY    -> (BraceType.CURLY);
+			case OPEN_PARENS -> (BraceType.PARENS);
+			case OPEN_SQUARE -> (BraceType.SQUARE);
+			case OPEN_CURLY  -> (BraceType.CURLY);
 			default -> throw new SyntaxErrorException(
 				"//TODO:", open_brace.span()
 			);
@@ -167,9 +163,9 @@ final public class Reader{
 	throws SyntaxErrorException{
 		final var expected = brace_stack.pop();
 		final var received = switch(closing_brace.type()){
-			case TokenType.CLOSE_PARENS   -> BraceType.PARENS;
-			case TokenType.CLOSE_BRACKETS -> BraceType.SQUARE;
-			case TokenType.CLOSE_CURLY    -> BraceType.CURLY;
+			case CLOSE_PARENS -> BraceType.PARENS;
+			case CLOSE_SQUARE -> BraceType.SQUARE;
+			case CLOSE_CURLY  -> BraceType.CURLY;
 			default -> throw new SyntaxErrorException(
 				"//TODO:", closing_brace.span()
 			);

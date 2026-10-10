@@ -1,5 +1,6 @@
 package types;
 
+import tokenization.BraceType;
 import tokenization.Token;
 
 import java.util.*;
@@ -8,25 +9,30 @@ import java.util.function.Function;
 public class ListType extends BaseType
 implements Iterable<BaseType>, ContainerType{
 	final private List<BaseType> list;
+	final private BraceType brace_type;
 
-	public ListType(Token token){
+	public ListType(Token token, BraceType brace_type){
 		super(token);
 		this.list = new ArrayList<>();
+		this.brace_type = brace_type;
 	}
 
 	public ListType(Token token, List<BaseType> lisp_types){
-		this(token);
+		this(token, BraceType.PARENS);
 		this.list.addAll(lisp_types);
 	}
 
 	public ListType(Token token, BaseType[] lisp_types){
-		this(token);
+		this(token, BraceType.PARENS);
 		Collections.addAll(this.list, lisp_types);
 	}
 
 	public void push(BaseType value){
 		this.list.add(value);
 	}
+
+
+	public BraceType brace_type(){ return this.brace_type; }
 
 	public BaseType getFirst(){ return list.getFirst(); }
 	public BaseType getLast(){ return list.getLast(); }
@@ -58,7 +64,11 @@ implements Iterable<BaseType>, ContainerType{
 		for(BaseType lisp_type : list){
 			strings.add(lisp_type.toString());
 		}
-		return "(" + String.join(" ", strings) + ")";
+		return switch(brace_type){
+			case PARENS -> "(" + String.join(" ", strings) + ")";
+			case SQUARE -> "[" + String.join(" ", strings) + "]";
+			case CURLY -> "{" + String.join(" ", strings) + "}";
+		};
 	}
 
 	public ListType map(Function<BaseType, BaseType> fn){

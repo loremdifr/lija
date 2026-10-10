@@ -10,8 +10,8 @@ public enum TokenType{
 	//TODO: this could probably be different
 	OPEN_PARENS,
 	CLOSE_PARENS,
-	OPEN_BRACKETS,
-	CLOSE_BRACKETS,
+	OPEN_SQUARE,
+	CLOSE_SQUARE,
 	OPEN_CURLY,
 	CLOSE_CURLY,
 }

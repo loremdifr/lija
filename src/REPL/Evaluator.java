@@ -2,6 +2,7 @@ package REPL;
 
 import exceptions.BaseException;
 import exceptions.SyntaxErrorException;
+import tokenization.BraceType;
 import tokenization.Token;
 import types.*;
 
@@ -41,9 +42,14 @@ final public class Evaluator{
 			stack_trace.push(stack_frame);
 
 			final var result_or_call = switch(ast){
-				case final SymbolType s -> new EvalResult(env.get(s));
-				case final ListType l   -> eval_list(l, env);
-				default 		        -> new EvalResult(ast);
+				case SymbolType s -> new EvalResult(env.get(s));
+				case ListType l -> switch(l.brace_type()){
+					case CURLY  -> make_scope(l, env);
+					case SQUARE -> eval_list(l, env); //TODO:
+					case PARENS -> eval_list(l, env);
+
+				};
+				default -> new EvalResult(ast);
 			};
 
 			stack_trace.pop();
@@ -112,19 +118,7 @@ final public class Evaluator{
 				yield new EvalResult(new TrueType(reserved_word.token()));
 			}
 
-			case ReservedWord.SCOPE -> {
-				//TODO: throw when wrong number of args?
-				//TODO: throw when both are not lists?
-				final var new_env  = new Env(env);
-				final var bindings = params.get(0);
-				final var result   = params.get(1);
-
-				//define bindings in the new scope
-				if(bindings instanceof ListType b){
-					defineSymbols(new_env, b);
-				}
-				yield new EvalCall(result, new_env);
-			}
+			case ReservedWord.SCOPE -> make_scope(params, env);
 
 			case ReservedWord.LAMBDA -> new EvalResult(
 				make_user_function(reserved_word, params, env)
@@ -138,14 +132,7 @@ final public class Evaluator{
 				defineSymbols(env, new ListType(reserved_word.token(), symbol_def));
 				yield new EvalResult(new TrueType(reserved_word.token()));
 			}
-			case ReservedWord.DO -> {
-				// evaluate all params and return the last one
-				if(params.isEmpty()) yield new EvalResult(new NullType(params.token()));
-				for(final var type : params.exceptTheLastOne()){
-					evaluate(type, env, type.token());
-				}
-				yield new EvalCall(params.getLast(), env);
-			}
+			case ReservedWord.DO -> eval_all_and_return_last_one(params, env);
 			case ReservedWord.IF -> {
 				//TODO: i need to bring here the require_args function from the Core
 				if(params.size() < 2){
@@ -171,6 +158,25 @@ final public class Evaluator{
 				reserved_word.token().span()
 			);
 		};
+	}
+
+	static private ResultOrCall eval_all_and_return_last_one(
+		final ListType list,
+		final Env env
+	){
+		if(list.isEmpty()) return new EvalResult(new NullType(list.token()));
+		for(final var type : list.exceptTheLastOne()){
+			evaluate(type, env, type.token());
+		}
+		return new EvalCall(list.getLast(), env);
+	}
+
+	static private ResultOrCall make_scope(
+		final ListType list,
+		final Env env
+	){
+		final var new_env = new Env(env);
+		return eval_all_and_return_last_one(list, new_env);
 	}
 
 	static private UserFunctionType make_user_function(
@@ -203,6 +209,7 @@ final public class Evaluator{
 	) throws BaseException{
 		try{
 			bindings.toMap().forEach((a, b) -> {
+				//TODO: throw when trying to override an already defined symbol!
 				//TODO: throw when b does not exist, which happens with odd number of args
 				if(a instanceof final SymbolType symbol){
 					env.defineSymbol(symbol, evaluate(b, env, symbol.token()));
