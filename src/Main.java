@@ -25,18 +25,18 @@ public class Main{
 		System.out.println();
 
 		//import the program core
-		print_prompt(-1);
-		System.out.println("evaluating core stuff...");
-		read_eval_print(
-			"(func run (file_path) (eval (str.parse (str.from_file file_path))))",
-			rep_env, 0
-		);
+//		print_prompt(-1);
+//		System.out.println("evaluating core stuff...");
+//		read_eval_print(
+//			"(func run (file_path) (eval (str.parse (str.from_file file_path))))",
+//			rep_env, 0
+//		);
 
 		//check arguments
-		print_prompt(-1);
-		System.out.println("checking args...");
+//		print_prompt(-1);
+//		System.out.println("checking args...");
 		if(args.length == 0){
-			print_output("no args!");
+//			print_output("no args!");
 		}else{
 			// first arg is the file we expect, so grab that one
 			//TODO: need to actually load this into the source_lines for the printer to show errors!
@@ -60,6 +60,8 @@ public class Main{
 			String in = scanner.nextLine();
 			if(in.startsWith("exit")) return;
 			if(in.isEmpty()) continue;
+
+			//TODO: the repl should actually only evaluate once the braces are balanced
 
 			//TODO: idk if this should advance when the line had a syntax error?
 			//      that kinda makes the repl have wrong code that cannot be fixed, no?

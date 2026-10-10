@@ -59,7 +59,7 @@ public class Core extends BaseNamespace{
 		defs.put("str.parse", Core::str_parse);
 
 		defs.put("eval", Core::eval);
-//		defs.put("run", Core::run);
+		defs.put("run", Core::run);
 
 		//strings
 		defs.put("str.from_file", Core::str_from_file);
@@ -79,6 +79,15 @@ public class Core extends BaseNamespace{
 
 		//TODO: assert for testing?
 
+	}
+
+
+	private static BaseType run(Env env, Token token, BaseType[] fn_args){
+		require_args(1, fn_args.length, "run", token);
+		final var file_content = str_from_file(env, token, fn_args);
+		//TODO: how do put the file_content inside the actually running program?
+		final var parsed_ast = str_parse(env, token, new BaseType[]{file_content});
+		return eval(env, token, new BaseType[]{parsed_ast});
 	}
 
 
