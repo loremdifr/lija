@@ -1,9 +1,7 @@
 package tokenization;
 
 import exceptions.MissingCloseDoubleQuoteException;
-import exceptions.MissingCloseParensException;
 import exceptions.MissingCloseSingleQuoteException;
-import exceptions.SyntaxErrorException;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -23,7 +21,7 @@ public class Lexer{
 	final private ArrayList<String> lines;
 
 	//tokens
-	private StringBuilder buffer; //content of the currently parsed token
+	final private StringBuilder buffer; //content of the currently parsed token
 	final private ArrayList<Token> tokens;
 
 	private int current_line;
@@ -39,7 +37,7 @@ public class Lexer{
 	//TODO: these sets of symbols are all over the code
 	final private Set<Character> delimiters = Set.of(
 		'\t', '\r', '\n', ' ', '[', ']', '(', ')', '\'', ',',
-		'"', ';', '{', '}'
+		'"', ';', '{', '}', '-', '/', '+', '*', '%', '!', '&', '^'
 	);
 
 	public Lexer(String input, int token_line_offset){
@@ -59,7 +57,8 @@ public class Lexer{
 
 	public void submit_buffer(TokenType token_type){
 		if(buffer.isEmpty()) return;
-		if(token_type != TokenType.COMMENT){
+		if(token_type != TokenType.COMMENT
+		&& token_type != TokenType.WHITESPACE){
 			tokens.add(new Token(
 				buffer.toString(),
 				token_type,
@@ -69,7 +68,7 @@ public class Lexer{
 				)
 			));
 		}
-		buffer = new StringBuilder(); //Reset buffer
+		buffer.setLength(0); //Reset buffer
 		token_line = current_line;
 		token_pos = current_pos;
 	}
@@ -83,54 +82,22 @@ public class Lexer{
 				? line.charAt(current_pos + 1) : ' ';
 			switch(this.state){
 				case START -> {
-					switch(curr_char){
-						case '\t','\f','\n','\r',' ',',',';' -> {
-						}
-						case '"' -> {
-							buffer.append(curr_char);
-							state = State.IN_STRING;
-						}
-						case '\'' -> {
-							buffer.append(curr_char);
-							state = State.IN_CHAR;
-						}
-						case '/' -> {
-							if(next_char == '/'){
-								buffer.append(curr_char);
-								state = State.IN_COMMENTS;
-							}
-						}
-						case '(' -> {
-							buffer.append(curr_char);
-							this.submit_buffer(TokenType.OPEN_PARENS);
-						}
-						case ')' -> {
-							buffer.append(curr_char);
-							this.submit_buffer(TokenType.CLOSE_PARENS);
-						}
-						case '[' -> {
-							buffer.append(curr_char);
-							this.submit_buffer(TokenType.OPEN_BRACKETS);
-						}
-						case ']' -> {
-							buffer.append(curr_char);
-							this.submit_buffer(TokenType.CLOSE_BRACKETS);
-						}
-						case '{' -> {
-							buffer.append(curr_char);
-							this.submit_buffer(TokenType.OPEN_CURLY);
-						}
-						case '}' -> {
-							buffer.append(curr_char);
-							this.submit_buffer(TokenType.CLOSE_CURLY);
-						}
-						default -> {
-							buffer.append(curr_char);
-							state = State.IN_SYMBOL;
-						}
-					}
-					token_pos = current_pos;
+					buffer.append(curr_char);
 					current_pos++;
+					switch(curr_char){
+						case '\t','\f','\n','\r',' ',',',';' -> submit_buffer(TokenType.WHITESPACE);
+						case '"'  -> state = State.IN_STRING;
+						case '\'' -> state = State.IN_CHAR;
+						case '('  -> submit_buffer(TokenType.OPEN_PARENS);
+						case ')'  -> submit_buffer(TokenType.CLOSE_PARENS);
+						case '['  -> submit_buffer(TokenType.OPEN_BRACKETS);
+						case ']'  -> submit_buffer(TokenType.CLOSE_BRACKETS);
+						case '{'  -> submit_buffer(TokenType.OPEN_CURLY);
+						case '}'  -> submit_buffer(TokenType.CLOSE_CURLY);
+						case '/'  -> state = (next_char == '/')
+							? State.IN_COMMENTS : State.IN_SYMBOL;
+						default   -> state = State.IN_SYMBOL;
+					}
 				}
 
 				case IN_SYMBOL -> {

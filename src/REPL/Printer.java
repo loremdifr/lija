@@ -39,7 +39,8 @@ final public class Printer{
 			: line.length() - cols_before;
 
 		System.err.printf(
-			"error [%s] @ %d:%d: %s\n",
+//			"( ꩜ ᯅ ꩜;)"
+			"( ╯'□')╯︵ error [%s] @ %d:%d: %s\n",
 			e,
 			from.line() + 1,
 			from.column() + 1,

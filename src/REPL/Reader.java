@@ -1,24 +1,24 @@
 package REPL;
 
-import exceptions.MissingCloseParensException;
+import exceptions.BraceMismatchException;
 import exceptions.SyntaxErrorException;
-import tokenization.Lexer;
-import tokenization.Token;
-import tokenization.TokenType;
+import tokenization.*;
 import types.*;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 
 final public class Reader{
 
 	static private List<Token> tokens;
 	static private int token_index;
 
+	record BraceAndSpan(BraceType brace_type, SourceSpan span){}
+	static private final Deque<BraceAndSpan> brace_stack;
+
 	static {
 		tokens = new ArrayList<>();
 		token_index = 0;
+		brace_stack = new ArrayDeque<>();
 	}
 
 	private Reader(){
@@ -41,58 +41,52 @@ final public class Reader{
 		return types_list;
 	}
 
-	static private Token next(){
+	static private Token next() throws IndexOutOfBoundsException{
 		return tokens.get(token_index++);
 	}
 
-	static private Token peek(){
+	static private Token peek() throws IndexOutOfBoundsException{
 		return tokens.get(token_index);
 	}
 
-	static private Token prev(){
-		return tokens.get(Math.max(0, token_index-1));
-	}
+//	static private Token prev(){
+//		return tokens.get(Math.max(0, token_index-1));
+//	}
 
 	static private BaseType read_form() throws SyntaxErrorException{
 		final var curr_token = peek();
-		if(curr_token.type() == TokenType.OPEN_PARENS){
-			return read_list();
-		}
-		return read_atom();
+
+		//TODO: later we will split these
+		return switch(curr_token.type()){
+			case TokenType.OPEN_PARENS   -> read_list();
+			case TokenType.OPEN_BRACKETS -> read_list();
+			case TokenType.OPEN_CURLY    -> read_list();
+			default -> read_atom();
+		};
 	}
 
 	static private ListType read_list()
 	throws SyntaxErrorException {
-		//TODO: the way the open parens error work is not correct
-		// - need to add a counter so i know which paren is the one that wasn't closed
-		// - might need to keep a stack of the location of all parens so i can check if they're closed?
-
-		//example:
-		// correct:   (a (b c) d (e f (g h (j (k l m n o)) i)))
-		// error:     (a (b c) d (e f (g h (j (k l m n o ) i)))
-		//                                    ^~~~~~~~~~
-		// always innermost makes more sense no?
-
-		next(); //skip open parens
-		if(token_index >= tokens.size()){
-			throw new MissingCloseParensException(
-				prev().span()
-			);
-		}
-		final var list = new ListType(peek());
-		while(true){
-			if(token_index >= tokens.size()){
-				throw new MissingCloseParensException(
-					prev().span()
-				);
+		//skip open braces and push to brace_stack
+		try{
+			brace_stack_push(next());
+			final var list = new ListType(peek());
+			while(true){
+				if(peek().type() == TokenType.CLOSE_PARENS
+				|| peek().type() == TokenType.CLOSE_CURLY
+				|| peek().type() == TokenType.CLOSE_BRACKETS){
+					//skip close parens and pop brace_stack
+					brace_stack_pop(next());
+					break;
+				}
+				list.push(read_form());
 			}
-			if(peek().type() == TokenType.CLOSE_PARENS){
-				next(); //skip close parens
-				break;
-			}
-			list.push(read_form());
+			return list;
+		}catch(IndexOutOfBoundsException e){
+			final var last_brace = brace_stack.pop();
+			throw new BraceMismatchException(
+				last_brace.brace_type(), null, last_brace.span());
 		}
-		return list;
 	}
 
 	static private BaseType read_atom(){
@@ -153,6 +147,42 @@ final public class Reader{
 	static private boolean isVector(String text){
 		//TODO:
 		return false;
+	}
+
+
+	static private void brace_stack_push(Token open_brace)
+	throws SyntaxErrorException{
+		final var brace_type = switch(open_brace.type()){
+			case TokenType.OPEN_PARENS   -> (BraceType.PARENS);
+			case TokenType.OPEN_BRACKETS -> (BraceType.SQUARE);
+			case TokenType.OPEN_CURLY    -> (BraceType.CURLY);
+			default -> throw new SyntaxErrorException(
+				"//TODO:", open_brace.span()
+			);
+		};
+		brace_stack.push(new BraceAndSpan(brace_type, open_brace.span()));
+	}
+
+	static private void brace_stack_pop(Token closing_brace)
+	throws SyntaxErrorException{
+		final var expected = brace_stack.pop();
+		final var received = switch(closing_brace.type()){
+			case TokenType.CLOSE_PARENS   -> BraceType.PARENS;
+			case TokenType.CLOSE_BRACKETS -> BraceType.SQUARE;
+			case TokenType.CLOSE_CURLY    -> BraceType.CURLY;
+			default -> throw new SyntaxErrorException(
+				"//TODO:", closing_brace.span()
+			);
+		};
+
+		if(expected.brace_type == received) return; // all good!
+
+		//they don't match!
+		throw new BraceMismatchException(
+			expected.brace_type,
+			received,
+			new SourceSpan(expected.span().from(), closing_brace.span().to())
+		);
 	}
 
 }

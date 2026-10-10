@@ -45,7 +45,7 @@ public class Core extends BaseNamespace{
 
 		//type checking
 		defs.put("is_list",  Core::is_list);
-//		defs.put("is_string", Core::is_string);
+		defs.put("is_string", Core::is_string);
 
 		//output
 		defs.put("print",    Core::print);
@@ -63,17 +63,17 @@ public class Core extends BaseNamespace{
 		//strings
 		defs.put("str.from_file", Core::str_from_file);
 //		defs.put("str.concat", Core::str_concat);
-//		defs.put("str_length", Core::str_length);
-//		defs.put("str_trim", Core::str_trim);
-//		defs.put("str_uppercase", Core::str_uppercase);
-//		defs.put("str_lowercase", Core::str_lowercase);
-//		defs.put("str_split", Core::str_split);
-//		defs.put("str_replace", Core::str_replace);
-//		defs.put("str_char_at", Core::str_char_at);
-//		defs.put("str_to_int", Core::str_to_int);
-//		defs.put("str_to_float", Core::str_to_float);
-//		defs.put("str_from_int", Core::str_from_int);
-//		defs.put("str_from_float", Core::str_from_float);
+//		defs.put("str.length", Core::str_length);
+//		defs.put("str.trim", Core::str_trim);
+//		defs.put("str.uppercase", Core::str_uppercase);
+//		defs.put("str.lowercase", Core::str_lowercase);
+//		defs.put("str.split", Core::str_split);
+//		defs.put("str.replace", Core::str_replace);
+//		defs.put("str.char_at", Core::str_char_at);
+//		defs.put("str.to_int", Core::str_to_int);
+//		defs.put("str.to_float", Core::str_to_float);
+//		defs.put("str.from_int", Core::str_from_int);
+//		defs.put("str.from_float", Core::str_from_float);
 	}
 
 	private static BaseType eval(Env env, Token token, BaseType[] fn_args){
@@ -202,9 +202,21 @@ public class Core extends BaseNamespace{
 		return new ListType(token, fn_args);
 	}
 
+	private static BaseType is_string(Env env, Token token, BaseType[] fn_args){
+		return is_type(StringType.class, token, fn_args);
+	}
+
 	private static BaseType is_list(Env env, Token token, BaseType[] fn_args){
-		if(fn_args.length == 0) 		   return new FalseType(token);
-		if(fn_args[0] instanceof ListType) return new TrueType(token);
+		return is_type(ListType.class, token, fn_args);
+	}
+
+	private static AtomType<Boolean> is_type(
+		Class<?> expected,
+		Token token,
+		BaseType[] fn_args
+	){
+		if(fn_args.length == 0)             return new FalseType(token);
+		if(expected.isInstance(fn_args[0])) return new TrueType(token);
 		return new FalseType(token);
 	}
 
