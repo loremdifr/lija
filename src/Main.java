@@ -20,19 +20,21 @@ public class Main{
 		var rep_env  = init_env();
 
 		System.out.println();
-		System.out.println("(๑❛ᴗ❛๑) lija v0.1");
-		System.out.println("~~~~~~~~~~~~~~~~~");
+		System.out.println("( òᴗó)ↄ🥐 lija v0.1");
+		System.out.println("~~~~~~~~~~~~~~~~~~~");
 		System.out.println();
 
 		//import the program core
-		System.out.println("> evaluating core stuff...");
+		print_prompt(-1);
+		System.out.println("evaluating core stuff...");
 		read_eval_print(
 			"(func run (file_path) (eval (str.parse (str.from_file file_path))))",
 			rep_env, 0
 		);
 
 		//check arguments
-		System.out.println("> checking args...");
+		print_prompt(-1);
+		System.out.println("checking args...");
 		if(args.length == 0){
 			print_output("no args!");
 		}else{
@@ -40,6 +42,7 @@ public class Main{
 			//TODO: need to actually load this into the source_lines for the printer to show errors!
 			final var file_path = args[0];
 			print_output("running program: " + file_path);
+			//source_lines.add(in); this doesnt work because the actual lines are inside the ast now!
 			read_eval_print(
 				"(run %s)".formatted('"'+file_path+'"'),
 				rep_env, 0);
@@ -48,11 +51,12 @@ public class Main{
 			//      and add a way for programs to use it
 		}
 
-
+		print_prompt(-1);
+		System.out.println("...starting repl!");
 		System.out.println();
 
 		while(true){
-			System.out.printf("$repl:%s> ", source_lines.size() + 1);
+			print_prompt(source_lines.size() + 1);
 			String in = scanner.nextLine();
 			if(in.startsWith("exit")) return;
 			if(in.isEmpty()) continue;
@@ -79,6 +83,14 @@ public class Main{
 		}catch(BaseException e){
 			Printer.print_exception(source_lines, e);
 		}
+	}
+
+	public static void print_prompt(int line_number){
+		final var prompt_template = "🥐%s› ";
+		System.out.printf(prompt_template,
+			line_number < 0 ? "" : ":" + line_number
+		);
+
 	}
 
 	public static void print_output(String output){
