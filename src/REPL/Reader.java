@@ -1,11 +1,15 @@
 package REPL;
 
 import exceptions.BraceMismatchException;
+import exceptions.InvalidSymbolException;
 import exceptions.SyntaxErrorException;
 import tokenization.*;
 import types.*;
 
 import java.util.*;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 final public class Reader{
 
@@ -15,10 +19,29 @@ final public class Reader{
 	record BraceAndSpan(BraceType brace_type, SourceSpan span){}
 	static private final Deque<BraceAndSpan> brace_stack;
 
+	static private final Set<String> digits;
+	static private final Set<String> alphabets;
+
 	static {
 		tokens = new ArrayList<>();
 		token_index = 0;
 		brace_stack = new ArrayDeque<>();
+
+		digits = Set.of("0","1","2","3","4","5","6","7","8","9");
+		//valid characters are the alphabets, emojis, and underscore
+		alphabets = Stream.concat(
+			IntStream.rangeClosed(0, Character.MAX_CODE_POINT)
+				.filter((codepoint) -> Character.isLetter(codepoint) || Character.isEmoji(codepoint))
+				.mapToObj(Character::toString),
+			Stream.of(
+				"_",
+				".",  //TODO: allowed dot until we add proper modules!
+				"+", "-", "*", "/", "%",
+				"&&", "||", "!",
+				"<", ">", "<=", ">=", "==", "!="
+			)
+		).collect(Collectors.toSet());
+
 	}
 
 	private Reader(){
@@ -99,31 +122,50 @@ final public class Reader{
 			case "nil"   -> new NullType(curr_token);
 			case "true"  -> new TrueType(curr_token);
 			case "false" -> new FalseType(curr_token);
-			case final String s when isInteger(s) -> new IntegerType(curr_token);
-			case final String s when isFloat(s)   -> new FloatType(curr_token);
-			case final String s when isString(s)  -> new StringType(curr_token);
-			default -> new SymbolType(curr_token);
+			case String s when isInteger(s) -> new IntegerType(curr_token);
+			case String s when isFloat(s)   -> new FloatType(curr_token);
+			case String s when isString(s)  -> new StringType(curr_token);
+			case String s when isSymbol(s)  -> new SymbolType(curr_token);
+			default -> throw new InvalidSymbolException(curr_token.span());
 		};
 	}
 
 	static private boolean isInteger(String text){
-		final var valid_chars = Set.of(
-			'0','1','2','3','4','5','6','7','8','9'
-		);
-		for(int i = 0; i < text.length(); i++){
-			final var curr_char = text.charAt(i);
-			if(!valid_chars.contains(curr_char)) return false;
+		final int text_size = text.length();
+		for(int i = 0; i < text_size; i++){
+			final var curr_char = text.substring(i, i+1);
+			if(!digits.contains(curr_char)){
+				//first char can be a "-", but cannot be the only one!
+				if(i == 0 && text_size > 1 && curr_char.equals("-")) continue;
+				return false;
+			}
 		}
 		return true;
 	}
 
 	static private boolean isFloat(String text){
-		final var valid_chars = Set.of(
-			'0','1','2','3','4','5','6','7','8','9', '.'
-		);
-		for(int i = 0; i < text.length(); i++){
-			final var curr_char = text.charAt(i);
-			if(!valid_chars.contains(curr_char)) return false;
+		final int text_size = text.length();
+		boolean dot_found = false;
+		for(int i = 0; i < text_size; i++){
+			final var curr_char = text.substring(i, i+1);
+			if(!digits.contains(curr_char)){
+				//first char can be a "-", but cannot be the only one!
+				if(i == 0 && text_size > 1 && curr_char.equals("-")) continue;
+
+				//there should only ever be one "."
+				if(curr_char.equals(".") && !dot_found){
+					dot_found = true;
+					continue;
+				}
+
+				//an "f" at the end is allowed, and ignored
+				if(i == text_size-1
+				&& curr_char.equalsIgnoreCase("f")){
+					continue;
+				}
+
+				return false;
+			}
 		}
 		return true;
 	}
@@ -136,15 +178,16 @@ final public class Reader{
 	}
 
 	static private boolean isSymbol(String text){
-		//TODO:
-		return false;
+		for(int i = 0; i < text.length(); i++){
+			final var curr_char = text.substring(i, i+1);
+			if(!alphabets.contains(curr_char)){
+				//numbers can appear in symbols after the first one
+				if(i > 0 && digits.contains(curr_char)) continue;
+				return false;
+			}
+		}
+		return true;
 	}
-
-	static private boolean isVector(String text){
-		//TODO:
-		return false;
-	}
-
 
 	static private void brace_stack_push(Token open_brace)
 	throws SyntaxErrorException{
