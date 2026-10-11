@@ -1,45 +1,71 @@
-(println "running tests")
-(println "=============")
+(println "running tests");
+(println "=============");
 
 // test param binding
-(println "1. param binding:")
-(var usr "admin")
-(var pwd "admin123") // please do not leak
+(println "1. param binding:");
+(var usr "admin");
+(var pwd "admin123"); // please do not leak
 
 //TODO:
 (func login (username, password) {
-    (print "> logging in... ")
+    (print "> logging in... ");
     (if (== password "admin123") {
-        (if (== username "admin")
-            (println "SUCCESS")
-            (println "FAILED (username)")
-        )
+        (if (== username "admin") {
+            (println "SUCCESS");
+        } { //else
+            (println "FAILED (username)");
+        })
     } { //else
-        (println "FAILED (password)")
-    })
+        (println "FAILED (password)");
+    });
     // returns nothing!
-})
+});
 
 (login usr pwd)
 
 
 // test scoped vars
-(println "2. scoped vars:")
-(var declared_globally 30)
+(println "2. scoped vars:");
+(var declared_globally 30);
 
 (func test_scoped_vars () {
-    (var declared_in_func 10)
+    (var declared_in_func 10);
     (if (declared_in_func) {
-        (var declared_in_if 20)
-        (println "> this should work: " declared_in_if)
-        (println "> this should work: " declared_in_func)
-        (println "> this should work: " declared_globally)
-    })
-    (println "> this should fail: " declared_in_if)
-})
+        (var declared_in_if 20);
+        (println "> this should work: " declared_in_if);
+        (println "> this should work: " declared_in_func);
+        (println "> this should work: " declared_globally);
+    });
+//    (println "> this should fail: " declared_in_if);
+});
 
-(test_scoped_vars) //call the function
-(println "> this should also fail: " declared_in_func) //it fails for an amazing reason
-(println "> but this should work: " declared_globally)
+(test_scoped_vars); //call the function
+//(println "> this should also fail: " declared_in_func); //it fails for an amazing reason
+(println "> but this should work: " declared_globally);
 
 //
+
+(for i (range 0 5) {
+    (println "value is: " i);
+});
+(for i (rangef 0 1 0.1) {
+    (println "value is: " i);
+});
+(for i (0 1 2 4 5) {
+    (println "value is: " i);
+});
+
+(var while_list (0 1 2 3 4 5 6));
+
+//(while (while_list) {
+//(while (!is_empty while_list) {
+(while (!(is_empty while_list)) {
+    (var el (pop while_list));
+    (println "el = " el);
+});
+
+(while (true) {
+   (println "this would repeat forever");
+   (println "if it wasn't for this!");
+   break;
+});

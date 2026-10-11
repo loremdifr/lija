@@ -1,7 +1,7 @@
 package tokenization;
 
-public record Token(
-	String str,
-	TokenType type,
-	SourceSpan span
-){}
+public sealed interface Token permits AtomToken, BraceToken{
+	TokenType type();
+	String str();
+	SourceSpan span();
+}

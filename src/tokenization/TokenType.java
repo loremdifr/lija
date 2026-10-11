@@ -6,12 +6,5 @@ public enum TokenType{
 	CHAR,
 	STRING,
 	COMMENT,
-
-	//TODO: this could probably be different
-	OPEN_PARENS,
-	CLOSE_PARENS,
-	OPEN_SQUARE,
-	CLOSE_SQUARE,
-	OPEN_CURLY,
-	CLOSE_CURLY,
+	BRACE,
 }

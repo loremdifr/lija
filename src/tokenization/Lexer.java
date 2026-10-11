@@ -3,9 +3,7 @@ package tokenization;
 import exceptions.MissingCloseDoubleQuoteException;
 import exceptions.MissingCloseSingleQuoteException;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Set;
+import java.util.*;
 
 public class Lexer{
 
@@ -53,24 +51,59 @@ public class Lexer{
 		this.state        = State.START;
 		this.buffer       = new StringBuilder();
 		this.tokens       = new ArrayList<>();
+
+		//TODO: we want commas and semicolons to be optional,
+		//      but when they're used they're checked:
+		//      (1 2 3 4 5) <- valid
+		//      (1, 2, 3, 4, 5) (1, 2, 3, 4, 5,) <- valid
+		//      (1, 2, 4 5 6) (1,, 2, 3,4,5) <- invalid
+		//      semicolons are only allowed inside scopes, and follow the same rules:
+		//      { 1; 2; 3; } { 1 2 3} { 1; 2; 3} <- all valid
+		//      { 1; 2 3} {1 2; 3} { 1 ;; 2 3} <- all invalid
 	}
 
-	public void submit_buffer(TokenType token_type){
+	private SourceSpan get_span_from_buffer(){
+		return new SourceSpan(
+			new SourcePos(
+				token_line + token_line_offset,
+				token_pos
+			),
+			new SourcePos(
+				current_line + token_line_offset,
+				current_pos
+			)
+		);
+	}
+
+	private void submit_buffer(Token token){
 		if(buffer.isEmpty()) return;
-		if(token_type != TokenType.COMMENT
-		&& token_type != TokenType.WHITESPACE){
-			tokens.add(new Token(
-				buffer.toString(),
-				token_type,
-				new SourceSpan(
-					new SourcePos(token_line + token_line_offset, token_pos),
-					new SourcePos(current_line + token_line_offset, current_pos)
-				)
-			));
+
+		if(token.type() != TokenType.COMMENT
+		&& token.type() != TokenType.WHITESPACE){
+			tokens.add(token);
 		}
+
 		buffer.setLength(0); //Reset buffer
 		token_line = current_line;
 		token_pos = current_pos;
+	}
+
+	private void submit_buffer(BraceType brace_type, BraceDir brace_dir){
+		submit_buffer(new BraceToken(
+			buffer.toString(),
+			TokenType.BRACE,
+			get_span_from_buffer(),
+			brace_type,
+			brace_dir
+		));
+	}
+
+	private void submit_buffer(TokenType token_type){
+		submit_buffer(new AtomToken(
+			buffer.toString(),
+			token_type,
+			get_span_from_buffer()
+		));
 	}
 
 	private void tokenize_line(String line){
@@ -84,16 +117,30 @@ public class Lexer{
 				case START -> {
 					buffer.append(curr_char);
 					current_pos++;
+
 					switch(curr_char){
-						case '\t','\f','\n','\r',' ',',',';' -> submit_buffer(TokenType.WHITESPACE);
+						case '\t','\f','\n','\r',' ',',',';' ->
+							submit_buffer(TokenType.WHITESPACE);
+						case '(' -> submit_buffer(
+							BraceType.PARENS,
+							BraceDir.OPEN);
+					 	case ')' -> submit_buffer(
+							 BraceType.PARENS,
+							BraceDir.CLOSE);
+					 	case '[' -> submit_buffer(
+							 BraceType.SQUARE,
+							BraceDir.OPEN);
+					 	case ']' -> submit_buffer(
+							BraceType.SQUARE,
+							BraceDir.CLOSE);
+					 	case '{' -> submit_buffer(
+							BraceType.CURLY,
+							BraceDir.OPEN);
+					 	case '}' -> submit_buffer(
+							BraceType.CURLY,
+							BraceDir.CLOSE);
 						case '"'  -> state = State.IN_STRING;
 						case '\'' -> state = State.IN_CHAR;
-						case '('  -> submit_buffer(TokenType.OPEN_PARENS);
-						case ')'  -> submit_buffer(TokenType.CLOSE_PARENS);
-						case '['  -> submit_buffer(TokenType.OPEN_SQUARE);
-						case ']'  -> submit_buffer(TokenType.CLOSE_SQUARE);
-						case '{'  -> submit_buffer(TokenType.OPEN_CURLY);
-						case '}'  -> submit_buffer(TokenType.CLOSE_CURLY);
 						case '/'  -> state = (next_char == '/')
 							? State.IN_COMMENTS : State.IN_SYMBOL;
 						default   -> state = State.IN_SYMBOL;

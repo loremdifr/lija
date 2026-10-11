@@ -6,6 +6,7 @@ import exceptions.SyntaxErrorException;
 import tokenization.*;
 import types.*;
 
+import java.rmi.UnexpectedException;
 import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -16,8 +17,7 @@ final public class Reader{
 	static private List<Token> tokens;
 	static private int token_index;
 
-	record BraceAndSpan(BraceType brace_type, SourceSpan span){}
-	static private final Deque<BraceAndSpan> brace_stack;
+	static private final Deque<BraceToken> brace_stack;
 
 	static private final Set<String> digits;
 	static private final Set<String> alphabets;
@@ -28,6 +28,7 @@ final public class Reader{
 		brace_stack = new ArrayDeque<>();
 
 		digits = Set.of("0","1","2","3","4","5","6","7","8","9");
+
 		//valid characters are the alphabets, emojis, and underscore
 		alphabets = Stream.concat(
 			IntStream.rangeClosed(0, Character.MAX_CODE_POINT)
@@ -75,36 +76,40 @@ final public class Reader{
 	static private BaseType read_form() throws SyntaxErrorException{
 		final var curr_token = peek();
 
-		//TODO: later we will split these
-		return switch(curr_token.type()){
-			case OPEN_PARENS -> read_list(BraceType.PARENS);
-			case OPEN_SQUARE -> read_list(BraceType.SQUARE);
-			case OPEN_CURLY  -> read_list(BraceType.CURLY);
+		return switch(curr_token){
+			case BraceToken t -> read_list(t);
 			default -> read_atom();
 		};
 	}
 
-	static private ListType read_list(BraceType brace_type)
+	static private ListType read_list(BraceToken brace_token)
 	throws SyntaxErrorException {
-		//skip open braces and push to brace_stack
 		try{
-			brace_stack_push(next());
-			final var list = new ListType(peek(), brace_type);
+			if(brace_token.brace_direction() != BraceDir.OPEN){
+				brace_stack_pop(brace_token);
+//				throw new BraceMismatchException();
+			}
+			//skip open braces and push to brace_stack
+			brace_stack_push(brace_token);
+			next();
+
+			final var list = new ListType(peek(), brace_token.brace_type());
 			while(true){
-				if(peek().type() == TokenType.CLOSE_PARENS
-				|| peek().type() == TokenType.CLOSE_CURLY
-				|| peek().type() == TokenType.CLOSE_SQUARE){
+				if(peek() instanceof BraceToken t &&
+				t.brace_direction() == BraceDir.CLOSE){
 					//skip close parens and pop brace_stack
-					brace_stack_pop(next());
+					brace_stack_pop(t);
+					next();
 					break;
 				}
 				list.push(read_form());
 			}
 			return list;
+
 		}catch(IndexOutOfBoundsException e){
 			final var last_brace = brace_stack.pop();
 			throw new BraceMismatchException(
-				last_brace.brace_type(), null, last_brace.span());
+				last_brace, null, last_brace.span());
 		}
 	}
 
@@ -112,7 +117,7 @@ final public class Reader{
 		final var curr_token = next();
 		final var token_str = curr_token.str();
 
-		// try reserverd word first
+		// try reserved word first
 		final var reserved_word = ReservedWord.fromString(token_str);
 		if(reserved_word != null){
 			 return new ReservedWordType(curr_token, reserved_word);
@@ -189,39 +194,28 @@ final public class Reader{
 		return true;
 	}
 
-	static private void brace_stack_push(Token open_brace)
-	throws SyntaxErrorException{
-		final var brace_type = switch(open_brace.type()){
-			case OPEN_PARENS -> (BraceType.PARENS);
-			case OPEN_SQUARE -> (BraceType.SQUARE);
-			case OPEN_CURLY  -> (BraceType.CURLY);
-			default -> throw new SyntaxErrorException(
-				"//TODO:", open_brace.span()
-			);
-		};
-		brace_stack.push(new BraceAndSpan(brace_type, open_brace.span()));
+	static private void brace_stack_push(BraceToken open_brace){
+		brace_stack.push(open_brace);
 	}
 
-	static private void brace_stack_pop(Token closing_brace)
-	throws SyntaxErrorException{
-		final var expected = brace_stack.pop();
-		final var received = switch(closing_brace.type()){
-			case CLOSE_PARENS -> BraceType.PARENS;
-			case CLOSE_SQUARE -> BraceType.SQUARE;
-			case CLOSE_CURLY  -> BraceType.CURLY;
-			default -> throw new SyntaxErrorException(
-				"//TODO:", closing_brace.span()
+	static private void brace_stack_pop(BraceToken received){
+		try{
+			final var expected = brace_stack.pop();
+			if(expected.brace_type() == received.brace_type()) return; // all good!
+			//they don't match!
+			throw new BraceMismatchException(
+				expected,
+				received,
+				new SourceSpan(expected.span().from(), received.span().to())
 			);
-		};
-
-		if(expected.brace_type == received) return; // all good!
-
-		//they don't match!
-		throw new BraceMismatchException(
-			expected.brace_type,
-			received,
-			new SourceSpan(expected.span().from(), closing_brace.span().to())
-		);
+		}catch(NoSuchElementException e){
+			//there wasn't even a brace there..
+			throw new BraceMismatchException(
+				null,
+				received,
+				received.span()
+			);
+		}
 	}
 
 }

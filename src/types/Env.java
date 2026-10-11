@@ -2,10 +2,7 @@ package types;
 
 import exceptions.InvalidSymbolException;
 import exceptions.SyntaxErrorException;
-import tokenization.SourcePos;
-import tokenization.SourceSpan;
-import tokenization.Token;
-import tokenization.TokenType;
+import tokenization.*;
 
 import javax.xml.transform.Source;
 import java.util.HashMap;
@@ -64,7 +61,7 @@ public class Env{
 		LambdaFunction fn
 	){
 		defineFunction(new SymbolType(
-			new Token(
+			new AtomToken(
 				symbol,
 				TokenType.SYMBOL,
 				new SourceSpan(

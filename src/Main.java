@@ -10,9 +10,7 @@ import types.*;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Scanner;
+import java.util.*;
 
 public class Main{
 
@@ -60,10 +58,7 @@ public class Main{
 
 			//TODO: the repl should actually only evaluate once the braces are balanced
 
-			//TODO: idk if this should advance when the line had a syntax error?
-			//      that kinda makes the repl have wrong code that cannot be fixed, no?
-
-			source_lines.add(in);
+			source_lines.addLast(in);
 			read_eval_print(in, rep_env, source_lines.size() - 1);
 		}
 	}
@@ -81,6 +76,10 @@ public class Main{
 			print_output(out);
 		}catch(BaseException e){
 			Printer.print_exception(source_lines, e);
+			// when lines have exceptions in the repl,
+			// we remove them from the "source"
+			// TODO: should we check at which line there was an error and remove to there?
+			source_lines.removeLast();
 		}
 	}
 
