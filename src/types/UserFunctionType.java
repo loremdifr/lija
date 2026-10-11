@@ -30,7 +30,7 @@ public class UserFunctionType extends AtomType<ListType>{
 
 	@Override
 	public String toString(){
-		return ReservedWord.FUNC.toString();
+		return ReservedWord.FUNCTION.toString();
 	}
 
 }

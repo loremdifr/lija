@@ -1,16 +1,18 @@
 package types;
 
-import java.rmi.server.RemoteServer;
 import java.util.HashMap;
 import java.util.Map;
 
 public enum ReservedWord{
+	CONST("const"),
+	LET("let"),
 	VAR("var"),
 	SCOPE("scope"),
 	LAMBDA("lambda"),
-	FUNC("func"),
+	FUNCTION("fun"),
 	IF("if"),
-	DO("do");
+	DO("do"),
+	;
 
 	final private String expected_token;
 

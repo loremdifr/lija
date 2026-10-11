@@ -19,6 +19,6 @@ public class FunctionType extends AtomType<LambdaFunction>{
 
 	@Override
 	public String toString(){
-		return ReservedWord.FUNC.toString();
+		return ReservedWord.FUNCTION.toString();
 	}
 }

@@ -7,6 +7,7 @@ import tokenization.*;
 import javax.xml.transform.Source;
 import java.util.HashMap;
 
+//TODO: this class should be in a dfferent package
 public class Env{
 
 	final private HashMap<SymbolType, BaseType> defs;

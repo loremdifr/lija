@@ -1,5 +1,5 @@
 // factorial without tail recursion
-(func factorial (int: x) -> int {
+(fun factorial (int: x) -> int {
     if (<= x 1) {
         1
     } else {
@@ -8,7 +8,7 @@
 })
 
 // tail factorial
-(func fact (n acc) -> int {
+(fun fact (n acc) -> int {
     if (== n 1) {
         acc
     } else {

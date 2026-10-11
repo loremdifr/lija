@@ -2,7 +2,6 @@ package REPL;
 
 import exceptions.BaseException;
 import exceptions.SyntaxErrorException;
-import tokenization.BraceType;
 import tokenization.Token;
 import types.*;
 
@@ -123,7 +122,7 @@ final public class Evaluator{
 			case ReservedWord.LAMBDA -> new EvalResult(
 				make_user_function(reserved_word, params, env)
 			);
-			case ReservedWord.FUNC -> {
+			case ReservedWord.FUNCTION -> {
 				//TODO: how to make this more strict?
 				final var lambda = make_user_function(
 					reserved_word, params.exceptTheFirstOne(), env

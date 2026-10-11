@@ -161,7 +161,7 @@
 (type shape :[+ circle square])
 
 //pattern matching
-(func shape.area(s :shape) :float {
+(fun shape.area(s :shape) :float {
     match s {
     :circle c    (* math.pi c.radius c.radius)
     :rectangle r (* r.width r.height)
