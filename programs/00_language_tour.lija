@@ -1,50 +1,62 @@
 // comments work just like in java
 
-// variables
+// constants
 // =========
+(const IMPORTANT_NUMBER 69) //must be compile time knowable, it gets inlined
 
-(var my_new_var 10) // declared with "var"
-(set my_new_var 10) // assigned set
+// mutable bindings
+// ==================
+
+(var my_new_var 10); // declared with "var"
+(set my_new_var 10); // assigned set
 
 //cannot redeclare within same  scope:
-(var my_new_var 30) // error: did you mean set?
+(var my_new_var 30); // error: did you mean set?
 
 // variables must always have a default value
-(var variable) //error
+(var variable); //error
+
+// immutable bindings
+// ==================
+(let cannot_change 30);
+(set cannot_change 10); //error: cannot modify this!
+
+(let cannot_change my_new_var); //evaluates to 10
 
 // types
 // =====
 
 // variable type is inferred by the type of the value
-(var my_int   10)   // int
-(var my_float 10.0) // float
-(var float_2  10f)  // float
-(var my_str   "hi") // string
-(var my_ch    'c')  // char
-(var newline  '\n') // char
-(var yes      true) // bool
-(var no       false)// bool
-(var my_null  null) // void
+(var my_int   10);     // int
+(var my_float 10.0);   // float
+(var float_2  10f);    // float
+(var my_str   "hi");   // string
+(var my_ch    'c');    // char
+(var newline  '\n');   // char
+(var yes      true);   // bool
+(var no       false);  // bool
+(var my_null  null);   // void
+
 //NOTE: null cannot be directly assigned to variables normally,
 //      there's a separate type called 'void' and null is it's only
 //      possible value. more on that later.
 
 
 // type can be optionally annotated too (but it doesn't change anything):
-(var annotated_int_1 :int 10) //expected way of using it
-(var annotated_int_2: int 10) //also allowed
-(var annotated_int_3 : int 10) //also allowed
+(var annotated_int_1 :int 10); //expected way of using it
+(var annotated_int_2: int 10); //also allowed
+(var annotated_int_3 : int 10); //also allowed
 
 //you cannot declare an untyped, uninitialized variable:
-(var cant_do_this)
+(var cant_do_this);
 
 //you must do one or the other (or both):
-(var uninitialized_var :int) //default int value is 0
-(var my_bool :bool) // ERROR! some types do not have a default value
-(var my_bool :bool true)
+(var uninitialized_var :int); //default int value is 0
+(var my_bool :bool); // ERROR! some types do not have a default value
+(var my_bool :bool true);
 //the other types that require initialization are:
-(var my_sym :symbol "my_bool") //TODO: not sure about this
-(var my_type :type void)
+(var my_sym :symbol (lit my_bool)); //TODO: not sure about this
+(var my_type :kind void); //kind is the type of a type
 
 
 //default values all go to a reasonable "empty" when possible:
@@ -56,50 +68,50 @@
 //arrays: list of elements of the same type
 //=========================================
 
-(var my_array [1 2 3 4 5]) //type inferred by first element
-(var empty_arr [])         //error, cannot infer the type
-(var empty_arr :[int] [])  //typed empty array
+(var my_array [1 2 3 4 5]); //type inferred by first element
+(var empty_arr []);         //error, cannot infer the type
+(var empty_arr :[int] []);  //typed empty array
 //if the type is known, values can be passed without being enclosed:
-(var arr_int :[int] 1 2 3 4 5 6)
+(var arr_int :[int] 1 2 3 4 5 6);
 
 //by default array size can grow
-(var my_arr [1])
-(arr.add my_arr 2 3 4 5)
-(println my_arr) // [1 2 3 4 5]
+(var my_arr [1]);
+(arr.add my_arr 2 3 4 5);
+(println my_arr); // [1 2 3 4 5]
 //NOTE: arrays that can grow are stored as ArrayList
 
 //arrays can be given a max size:
-(var sized_arr :[5 int] [0 0 0 0 0])
-(var empty_sized_arr :[500 int]) // all ints default to 0
-(arr.add sized_arr 6)   //error!
-(arr.set sized_arr 2 9) // [0 0 9 0 0]
+(var sized_arr :[5 int] [0 0 0 0 0]);
+(var empty_sized_arr :[500 int]); // all ints default to 0
+(arr.add sized_arr 6);   //error!
+(arr.set sized_arr 2 9); // [0 0 9 0 0]
 
 //NOTE: arrays that cannot grow are stored as primitive arrays!
 
 //lists: list of elements of different types
 //==========================================
 
-(var my_list (1 "a" 2 "b" 'c' 3.0f))
+(var my_list (1 "a" 2 "b" 'c' 3.0f));
 //as in all Lisps, this is how the language is built
 //lists cannot be typed and cannot be given a max size
 //lists are great for scripting and fast iteration
 //and can be later converted to more strict types
-(var list_of_numbers :list (1 2 3 4 5 6))
-(var arr_of_numbers (arr.from_list list_of_numbers))
-(var list_of_pairs ("a" 1 "b" 2 "c" 3))
-(var map_from_list (map.from_list list_of_pairs))
+(var list_of_numbers :list (1 2 3 4 5 6));
+(var arr_of_numbers (arr.from_list list_of_numbers));
+(var list_of_pairs ("a" 1 "b" 2 "c" 3));
+(var map_from_list (map.from_list list_of_pairs));
 
 //maps: lists of key:value pairs
 //==============================
 
-(var hashmap "a": 1, "b": 2, "c": 3) //inferred to be string->int
-(var empty_map :[string int] [])
+(var hashmap "a": 1, "b": 2, "c": 3); //inferred to be string->int
+(var empty_map :[string int] []);
 //the comma and  key-value separator are optional:
-(var map2 :[string int] ["a" 1 "b" 2 "c" 3])
-(var map3 :[string int] "a" 1 "b" 2 "c" 3)
+(var map2 :[string int] ["a" 1 "b" 2 "c" 3]);
+(var map3 :[string int] "a" 1 "b" 2 "c" 3);
 
 //this cannot be done:
-(var my_var "a" 1 "b" 2 "c" 3) //error: did you want a map or a list?
+(var my_var "a" 1 "b" 2 "c" 3); //error: did you want a map or a list?
 
 // Algebraic Data Types
 // ====================
@@ -112,78 +124,80 @@
     name :string,
     age :int,
     is_active :bool,
-])
+]);
 // first argument is a symbol
 // second argument is a map :[symbol:type]
 // then you can:
-(var my_user :user)
+(var my_user :user);
 
 // structs can be given default values, by using a map :[symbol:[type:value]] instead:
 (type user :[
     name      :[string: "John Doe"],
     age       :[int: 42],
     is_active :[bool: true],
-])
+]);
 
 //which means you can also skip types, by using a map :[symbol:(type|value)] instead:
 (type user :[
     name: "John Doe",
     age: 42,
     is_active: true,
-])
+]);
 
 // Sum Types
 // ---------
 
-(var nullable_string :[+ string void] null)
-(type string? :[+ string void])
-(var my_string :string? null)
+(var nullable_string :[+ string void] null);
+(type string? :[+ string void]);
+(var my_string :string? null);
 
 //enum example
-(var red "red")
-(var green "green")
-(var blue "blue")
-(type enum_example :[+ red green blue])
-(var my_color :enum_example = red)
+(const red "red");
+(const green "green");
+(const blue "blue");
+(type enum_example :[+ red green blue]);
+(var my_color :enum_example = red);
 
 //syntactic sugar
-(enum :colors [red green blue yellow purple orange])
-(var clr :colors = red)
+(enum :colors [red green blue yellow purple orange]);
+(var clr :colors = red);
 
 // sum of products
-(struct circle :[
+(struct circle :[*
     radius: float
-])
-(struct rectangle :[
+]);
+(struct rectangle :[*
     width: float,
     height: float
-])
-(type shape :[+ circle square])
+]);
+(type shape :[+ circle square]);
 
 //pattern matching
+//each "case" is of the form (:type binding result)
 (fun shape.area(s :shape) :float {
-    match s {
-    :circle c    (* math.pi c.radius c.radius)
-    :rectangle r (* r.width r.height)
-    }
-})
+    (println "the are of the shape is: ");
+    (match s {
+        (:circle    c  (* math.pi c.radius c.radius) );
+        (:rectangle r  (* r.width r.height) );
+    })
+});
 
 //symbols that contain '.' desugar into access, for example:
 //c.radius -> (get c radius)
 
 //packages and modules
-(use io) //loads and executes the entire file..?
-(io.println "test")
-(use str)
-(str.parse)
+(use io); //loads and executes the entire file..?
+(io.println "test");
+(use str);
+(str.parse);
 
 
 // -------------------------------------
 
 // numeric operators + - * / %
-(+ 1 2)
-(+ 1.0f 2)
-(+ 1 2 3 4 5 6.f) //
+(+ 1 2);
+(+ 1.0f 2);
+(+ 1 2 3 4 5 6.f); //
 
 // string operators + - * / %
 
@@ -209,7 +223,58 @@
 
 // IO
 
-// macros
-
 // meta-programming
 
+// quoting, we call it literal:
+(lit 43);
+(lit (1 (+ 1 1) 3));
+[1 (+ 1 1) 3]; // sugar for quoted lists
+
+// all quotes are quasiquotes.
+// unquoting:
+(lit (1 (ins (+ 1 1)) 3));
+[1 $(+ 1 1) 3]; //sugar
+[1 (spread (2 3 4)) 5]; //spreading -> [1 2 3 4 5]
+[1 ...(2 3 4) 5]; //sugar, same as above
+
+
+// macros
+
+
+// dynamic dispatch
+
+(interface numeric
+    (add [a b])
+    (sub [a b])
+    (mul [a b])
+    (div [a b])
+    (mod [a b])
+)
+
+(type string? :[+ string void]
+(implements numeric {
+    (fun add (a :string?, b :string?) :string? {
+        (str.concat a b)
+    })
+    (fun sub (a :string?, b :string?) :string? {
+        (str.remove a b)
+    })
+    (fun mul (a :string?, b :int?) :string? {
+        (str.repeat a b)
+    })
+    (fun div (a :string?, b :string?) :string? {
+        (error "can't do this")
+    })
+    (fun mod (a :string?, b :string?) :string? {
+        (error "can't do this")
+    })
+}));
+(type kilometers :string (
+    implements addable (
+    add [a b] (+ a b)
+    )
+))
+
+(struct circle :[*
+    radius: float
+]);

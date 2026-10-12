@@ -3,10 +3,12 @@ package REPL;
 import exceptions.BraceMismatchException;
 import exceptions.InvalidSymbolException;
 import exceptions.SyntaxErrorException;
+import grammar.GrammarRule;
+import grammar.Operator;
+import grammar.ReservedWord;
 import tokenization.*;
 import types.*;
 
-import java.rmi.UnexpectedException;
 import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -17,29 +19,27 @@ final public class Reader{
 	static private List<Token> tokens;
 	static private int token_index;
 
-	static private final Deque<BraceToken> brace_stack;
-
 	static private final Set<String> digits;
 	static private final Set<String> alphabets;
 
 	static {
 		tokens = new ArrayList<>();
 		token_index = 0;
-		brace_stack = new ArrayDeque<>();
+
+		//TODO: this can all probably be done better
 
 		digits = Set.of("0","1","2","3","4","5","6","7","8","9");
 
 		//valid characters are the alphabets, emojis, and underscore
 		alphabets = Stream.concat(
 			IntStream.rangeClosed(0, Character.MAX_CODE_POINT)
-				.filter((codepoint) -> Character.isLetter(codepoint) || Character.isEmoji(codepoint))
+				.filter((codepoint)
+					-> Character.isLetter(codepoint)
+					|| Character.isEmoji(codepoint))
 				.mapToObj(Character::toString),
 			Stream.of(
 				"_",
-				".",  //TODO: allowed dot until we add proper modules!
-				"+", "-", "*", "/", "%",
-				"&&", "||", "!", "=",
-				"<", ">", "<=", ">=", "==", "!="
+				"."  //TODO: allowed dot until we add proper modules!
 			)
 		).collect(Collectors.toSet());
 
@@ -65,62 +65,96 @@ final public class Reader{
 		return types_list;
 	}
 
-	static private Token next() throws IndexOutOfBoundsException{
+	static private Token next()
+	throws IndexOutOfBoundsException{
 		return tokens.get(token_index++);
 	}
 
-	static private Token peek() throws IndexOutOfBoundsException{
+	static private Token peek()
+	throws IndexOutOfBoundsException{
 		return tokens.get(token_index);
 	}
 
-	static private BaseType read_form() throws SyntaxErrorException{
-		final var curr_token = peek();
+	static private BaseType read_form()
+	throws SyntaxErrorException{
+		final var curr_token = next();
 
-		return switch(curr_token){
-			case BraceToken t -> read_list(t);
-			default -> read_atom();
-		};
+		// try grammar rules
+		final var grammar_rule = GrammarRule.from_string(
+			curr_token.str()
+		);
+
+		// no matching rule, read atom
+		if(grammar_rule == null) return read_atom(curr_token);
+
+		//matched rule, prepend expansion
+		final var forms = new ArrayList<BaseType>();
+		if(grammar_rule.expands_to() != null){
+			forms.add(grammar_rule.to_type(curr_token));
+		}
+
+		if(grammar_rule.end() == null){
+			forms.add(read_form());
+		}else {
+			//NOTE: by not passing the curr_token to this function in any way,
+			//      we're discarding the opening brace
+			forms.addAll(read_until(grammar_rule.end()));
+		}
+
+		return new ListType(curr_token, forms);
+
 	}
 
-	static private ListType read_list(BraceToken brace_token)
-	throws SyntaxErrorException {
-		try{
-			if(brace_token.brace_direction() != BraceDir.OPEN){
-				brace_stack_pop(brace_token);
-//				throw new BraceMismatchException();
-			}
-			//skip open braces and push to brace_stack
-			brace_stack_push(brace_token);
-			next();
+	static private ArrayList<BaseType> read_until(String expected_str){
+	 	final var forms = new ArrayList<BaseType>();
 
-			final var list = new ListType(peek(), brace_token.brace_type());
+		try{
 			while(true){
-				if(peek() instanceof BraceToken t &&
-				t.brace_direction() == BraceDir.CLOSE){
-					//skip close parens and pop brace_stack
-					brace_stack_pop(t);
-					next();
+				if(peek().str().equals(expected_str)){
+					next(); //skip close parens
 					break;
 				}
-				list.push(read_form());
+				forms.add(read_form());
 			}
-			return list;
 
-		}catch(IndexOutOfBoundsException e){
-			final var last_brace = brace_stack.pop();
+		}catch(BraceMismatchException e){
 			throw new BraceMismatchException(
-				last_brace, null, last_brace.span());
+				expected_str, e.received(), e.span()
+			);
+		}catch(IndexOutOfBoundsException e){
+			throw new BraceMismatchException(
+				expected_str, null, forms.getFirst().token().span()
+			);
 		}
+
+	 	return forms;
 	}
 
-	static private BaseType read_atom(){
-		final var curr_token = next();
+
+	static private BaseType read_atom(Token curr_token)
+	throws BraceMismatchException{
 		final var token_str = curr_token.str();
 
-		// try reserved word first
-		final var reserved_word = ReservedWord.fromString(token_str);
+		// is this an unexpected closing Brace?
+		final var pairing_brace = GrammarRule.matching_pair(token_str);
+		if(pairing_brace != null){
+			throw new BraceMismatchException(
+				null,
+				token_str,
+				curr_token.span()
+			);
+		}
+
+		// try reserved words
+		final var reserved_word = ReservedWord.from_string(token_str);
 		if(reserved_word != null){
 			 return new ReservedWordType(curr_token, reserved_word);
+		}
+
+		// try operators
+		final var operator = Operator.from_string(token_str);
+		if(operator != null){
+			 return new OperatorType(curr_token, operator);
 		}
 
 		return switch(token_str){
@@ -140,7 +174,7 @@ final public class Reader{
 		for(int i = 0; i < text_size; i++){
 			final var curr_char = text.substring(i, i+1);
 			if(!digits.contains(curr_char)){
-				//first char can be a "-", but cannot be the only one!
+				//first char can be a "-", but only if there are more chars!
 				if(i == 0 && text_size > 1 && curr_char.equals("-")) continue;
 				return false;
 			}
@@ -192,30 +226,6 @@ final public class Reader{
 			}
 		}
 		return true;
-	}
-
-	static private void brace_stack_push(BraceToken open_brace){
-		brace_stack.push(open_brace);
-	}
-
-	static private void brace_stack_pop(BraceToken received){
-		try{
-			final var expected = brace_stack.pop();
-			if(expected.brace_type() == received.brace_type()) return; // all good!
-			//they don't match!
-			throw new BraceMismatchException(
-				expected,
-				received,
-				new SourceSpan(expected.span().from(), received.span().to())
-			);
-		}catch(NoSuchElementException e){
-			//there wasn't even a brace there..
-			throw new BraceMismatchException(
-				null,
-				received,
-				received.span()
-			);
-		}
 	}
 
 }

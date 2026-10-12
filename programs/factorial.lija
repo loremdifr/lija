@@ -1,17 +1,17 @@
 // factorial without tail recursion
-(fun factorial (int: x) -> int {
+(fun factorial (int: x) :int {
     if (<= x 1) {
         1
-    } else {
+    } { //else
         (factorial (- x 1))
     }
 })
 
 // tail factorial
-(fun fact (n acc) -> int {
+(fun fact (n acc) :int {
     if (== n 1) {
         acc
-    } else {
+    } { //else
         fact (- n 1) (* n acc)
     }
 })

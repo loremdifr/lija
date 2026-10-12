@@ -4,8 +4,8 @@ import REPL.Evaluator;
 import REPL.Reader;
 import exceptions.MissingArgumentException;
 import exceptions.ReadFileErrorException;
-import exceptions.SyntaxErrorException;
 import exceptions.TypeMismatchException;
+import grammar.ReservedWord;
 import tokenization.Token;
 import types.*;
 
@@ -19,21 +19,21 @@ public class Core extends BaseNamespace{
 	public Core(){
 		super();
 
-		defs.put("+",  Core::sum);
-		defs.put("-",  Core::sub);
-		defs.put("*",  Core::mul);
-		defs.put("/",  Core::div);
-
-		defs.put("==", Core::eq);
-		defs.put("!=", Core::neq);
-		defs.put(">",  Core::gt);
-		defs.put(">=", Core::gte);
-		defs.put("<",  Core::lt);
-		defs.put("<=", Core::lte);
-
-		defs.put("&&", Core::and);
-		defs.put("||", Core::or);
-		defs.put("!",  Core::not);
+//		defs.put(Operator.ADD.symbol(),  Core::sum);
+//		defs.put("-",  Core::sub);
+//		defs.put("*",  Core::mul);
+//		defs.put("/",  Core::div);
+//
+//		defs.put("==", Core::eq);
+//		defs.put("!=", Core::neq);
+//		defs.put(">",  Core::gt);
+//		defs.put(">=", Core::gte);
+//		defs.put("<",  Core::lt);
+//		defs.put("<=", Core::lte);
+//
+//		defs.put("&&", Core::and);
+//		defs.put("||", Core::or);
+//		defs.put("!",  Core::not);
 
 		defs.put("for",      Core::for_loop);
 		defs.put("while",    Core::while_loop);
@@ -175,7 +175,7 @@ public class Core extends BaseNamespace{
 		return new NullType(token);
 	}
 
-	private static BaseType sum(Env env, Token token, BaseType[] fn_args){
+	public static BaseType sum(Env env, Token token, BaseType[] fn_args){
 		return reduce_all(
 			"+", token, fn_args, (val, curry) -> curry + val
 		);

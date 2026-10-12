@@ -1,17 +1,32 @@
-package types;
+package grammar;
 
 import java.util.HashMap;
 import java.util.Map;
 
+//TODO: rename to special forms?
 public enum ReservedWord{
 	CONST("const"),
 	LET("let"),
 	VAR("var"),
 	SCOPE("scope"),
-	LAMBDA("lambda"),
-	FUNCTION("fun"),
 	IF("if"),
 	DO("do"),
+
+	//lambdas
+	LAMBDA_FUNCTION("lambda_function"),
+	LAMBDA_TYPE("lambda_type"),
+	FUNCTION("fun"),
+	TYPE("type"),
+
+	//meta
+	LITERAL("lit"),   //quote/quasiquote
+	INSERT("ins"),    //unquote
+	SPREAD("spread"), //unquote splicing
+
+	//references
+	REF("ref"),
+	DEREF("deref"),
+
 	;
 
 	final private String expected_token;
@@ -24,18 +39,18 @@ public enum ReservedWord{
 		return expected_token;
 	}
 
-	// static stuff..
+	// map for easier and faster matching
 
 	final private static Map<String, ReservedWord> from_string_map;
 
-	static { //weird syntax but ok
+	static {
 		from_string_map = new HashMap<>();
 		for(final var reserved_word : values()){
 			from_string_map.put(reserved_word.expected_token, reserved_word);
 		}
 	}
 
-	public static ReservedWord fromString(final String str){
+	public static ReservedWord from_string(final String str){
 		return from_string_map.get(str);
 	}
 

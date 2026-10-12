@@ -4,7 +4,6 @@ import exceptions.InvalidSymbolException;
 import exceptions.SyntaxErrorException;
 import tokenization.*;
 
-import javax.xml.transform.Source;
 import java.util.HashMap;
 
 //TODO: this class should be in a dfferent package
@@ -62,7 +61,7 @@ public class Env{
 		LambdaFunction fn
 	){
 		defineFunction(new SymbolType(
-			new AtomToken(
+			new Token(
 				symbol,
 				TokenType.SYMBOL,
 				new SourceSpan(

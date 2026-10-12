@@ -33,6 +33,7 @@ public class Lexer{
 	private final int token_line_offset;
 
 	//TODO: these sets of symbols are all over the code
+	//TODO: these should be grabbable from GrammarRules now!
 	final private Set<Character> delimiters = Set.of(
 		'\t', '\r', '\n', ' ', '[', ']', '(', ')', '\'', ',',
 		'"', ';', '{', '}', '-', '/', '+', '*', '%', '!', '&', '^'
@@ -88,18 +89,9 @@ public class Lexer{
 		token_pos = current_pos;
 	}
 
-	private void submit_buffer(BraceType brace_type, BraceDir brace_dir){
-		submit_buffer(new BraceToken(
-			buffer.toString(),
-			TokenType.BRACE,
-			get_span_from_buffer(),
-			brace_type,
-			brace_dir
-		));
-	}
-
+	//TODO: re-merge both submit_buffer
 	private void submit_buffer(TokenType token_type){
-		submit_buffer(new AtomToken(
+		submit_buffer(new Token(
 			buffer.toString(),
 			token_type,
 			get_span_from_buffer()
@@ -121,24 +113,8 @@ public class Lexer{
 					switch(curr_char){
 						case '\t','\f','\n','\r',' ',',',';' ->
 							submit_buffer(TokenType.WHITESPACE);
-						case '(' -> submit_buffer(
-							BraceType.PARENS,
-							BraceDir.OPEN);
-					 	case ')' -> submit_buffer(
-							 BraceType.PARENS,
-							BraceDir.CLOSE);
-					 	case '[' -> submit_buffer(
-							 BraceType.SQUARE,
-							BraceDir.OPEN);
-					 	case ']' -> submit_buffer(
-							BraceType.SQUARE,
-							BraceDir.CLOSE);
-					 	case '{' -> submit_buffer(
-							BraceType.CURLY,
-							BraceDir.OPEN);
-					 	case '}' -> submit_buffer(
-							BraceType.CURLY,
-							BraceDir.CLOSE);
+						case '(', ')', '[', ']', '{', '}' ->
+							submit_buffer(TokenType.BRACE);
 						case '"'  -> state = State.IN_STRING;
 						case '\'' -> state = State.IN_CHAR;
 						case '/'  -> state = (next_char == '/')

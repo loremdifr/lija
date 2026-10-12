@@ -1,6 +1,7 @@
 package types;
 
 import exceptions.BaseException;
+import grammar.ReservedWord;
 import tokenization.Token;
 
 public class FunctionType extends AtomType<LambdaFunction>{

@@ -1,5 +1,6 @@
 package types;
 
+import grammar.ReservedWord;
 import tokenization.Token;
 
 public class ReservedWordType extends AtomType<ReservedWord>{

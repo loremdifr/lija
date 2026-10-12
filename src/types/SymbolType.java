@@ -1,8 +1,7 @@
 package types;
 
-import tokenization.Token;
-
 import java.util.Objects;
+import tokenization.Token;
 
 public class SymbolType extends AtomType<String>{
 

@@ -2,6 +2,9 @@ package REPL;
 
 import exceptions.BaseException;
 import exceptions.SyntaxErrorException;
+import grammar.Operator;
+import grammar.ReservedWord;
+import namespaces.Core;
 import tokenization.Token;
 import types.*;
 
@@ -42,12 +45,7 @@ final public class Evaluator{
 
 			final var result_or_call = switch(ast){
 				case SymbolType s -> new EvalResult(env.get(s));
-				case ListType l -> switch(l.brace_type()){
-					case CURLY  -> make_scope(l, env);
-					case SQUARE -> eval_list(l, env); //TODO:
-					case PARENS -> eval_list(l, env);
-
-				};
+				case ListType l -> eval_list(l, env);
 				default -> new EvalResult(ast);
 			};
 
@@ -68,9 +66,12 @@ final public class Evaluator{
 	static private ResultOrCall eval_list(ListType list, final Env env){
 		if(list.isEmpty()) return new EvalResult(list);
 
+		if(list.getFirst() instanceof OperatorType o){
+			return eval_operator(o, list.exceptTheFirstOne(), env);
+		}
+
 		// check if the first element is a reserved word
-		final var first_item = list.getFirst();
-		if(first_item instanceof ReservedWordType w){
+		if(list.getFirst() instanceof ReservedWordType w){
 			return eval_reserved_word(w, list.exceptTheFirstOne(), env);
 		}
 
@@ -105,6 +106,34 @@ final public class Evaluator{
 		return new EvalResult(list);
 	}
 
+	static private ResultOrCall eval_operator(
+		final OperatorType operator,
+		final ListType params,
+		final Env env
+	){
+		return switch(operator.value()){
+			case Operator.ADD -> apply_operator(Core::sum, env, operator.token(), params);
+			//TODO: probably better to have all of this inside the Operator Enum no?
+			//			case ReservedWord.SUBTRACT            -> apply_operator();
+			//			case ReservedWord.MULTIPLY            -> apply_operator();
+			//			case ReservedWord.DIVIDE              -> apply_operator();
+			//			case ReservedWord.MODULO              -> apply_operator();
+			//			case ReservedWord.IS_EQUAL            -> apply_operator();
+			//			case ReservedWord.IS_NOT_EQUAL        -> apply_operator();
+			//			case ReservedWord.IS_LESS             -> apply_operator();
+			//			case ReservedWord.IS_LESS_OR_EQUAL    -> apply_operator();
+			//			case ReservedWord.IS_GREATER          -> apply_operator();
+			//			case ReservedWord.IS_GREATER_OR_EQUAL -> apply_operator();
+			//			case ReservedWord.AND                 -> apply_operator();
+			//			case ReservedWord.OR                  -> apply_operator();
+			//			case ReservedWord.NOT                 -> apply_operator();
+			default -> throw new SyntaxErrorException(
+				"This is an unimplemented operator, you can't use it. sorry!",
+				operator.token().span()
+			);
+		};
+	}
+
 	static private ResultOrCall eval_reserved_word(
 		final ReservedWordType reserved_word,
 		final ListType params,
@@ -119,7 +148,7 @@ final public class Evaluator{
 
 			case ReservedWord.SCOPE -> make_scope(params, env);
 
-			case ReservedWord.LAMBDA -> new EvalResult(
+			case ReservedWord.LAMBDA_FUNCTION -> new EvalResult(
 				make_user_function(reserved_word, params, env)
 			);
 			case ReservedWord.FUNCTION -> {
@@ -152,11 +181,26 @@ final public class Evaluator{
 					yield new EvalCall(case_false, env);
 				}
 			}
+
 			default -> throw new SyntaxErrorException(
 				"This is an unimplemented reserved keyword, you can't use it. sorry!",
 				reserved_word.token().span()
 			);
 		};
+	}
+
+	static private EvalResult apply_operator(
+		LambdaFunction operator_fn,
+		Env env,
+		Token fn_token,
+		ListType params
+	){
+		final var fn_result = operator_fn.call(
+			env,
+			fn_token,
+			params.toArray()
+		);
+		return new EvalResult(fn_result);
 	}
 
 	static private ResultOrCall eval_all_and_return_last_one(
@@ -174,6 +218,7 @@ final public class Evaluator{
 		final ListType list,
 		final Env env
 	){
+		//TODO: make_scope should only make the scope
 		final var new_env = new Env(env);
 		return eval_all_and_return_last_one(list, new_env);
 	}

@@ -1,11 +1,13 @@
 package types;
 
+import grammar.ReservedWord;
 import tokenization.Token;
+//NOTE: this shouldn't be needed, no?
 
 public class UserFunctionType extends AtomType<ListType>{
 
-	private ListType params;
-	private Env env;
+	private final ListType params;
+	private final Env env;
 
 	public UserFunctionType(
 		Token token,
