@@ -1,7 +1,7 @@
 package grammar;
 
 import tokenization.Token;
-import types.ReservedWordType;
+import types.SpecialFormType;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -10,18 +10,18 @@ import java.util.Map;
 public enum GrammarRule{
 
 	LIST            ("(",  ")",   null),
-	LITERAL         ("[",  "]",   ReservedWord.LITERAL),
-	SCOPE           ("{",  "}",   ReservedWord.SCOPE),
-	INSERT          ("$",   null, ReservedWord.INSERT),
-	SPREAD          ("...", null, ReservedWord.SPREAD),
-	LAMBDA_TYPE     (":",   null, ReservedWord.LAMBDA_TYPE),
-	LAMBDA_FUNCTION ("->",  null, ReservedWord.LAMBDA_FUNCTION);
+	LITERAL         ("[",  "]",   SpecialForm.LITERAL),
+	SCOPE           ("{",  "}",   SpecialForm.SCOPE),
+	INSERT          ("$",   null, SpecialForm.INSERT),
+	SPREAD          ("...", null, SpecialForm.SPREAD),
+	LAMBDA_TYPE     (":",   null, SpecialForm.LAMBDA_TYPE),
+	LAMBDA_FUNCTION ("->",  null, SpecialForm.LAMBDA_FUNCTION);
 
 	private final String start;
 	private final String end;
-	private final ReservedWord expands_to;
+	private final SpecialForm expands_to;
 
-	GrammarRule(String start, String end, ReservedWord expands_to){
+	GrammarRule(String start, String end, SpecialForm expands_to){
 		this.start = start;
 		this.end = end;
 		this.expands_to = expands_to;
@@ -29,9 +29,9 @@ public enum GrammarRule{
 
 	public String start(){ return start; }
 	public String end(){ return end; }
-	public ReservedWord expands_to(){ return expands_to; }
-	public ReservedWordType to_type(Token token){
-		return new ReservedWordType(token, expands_to);
+	public SpecialForm expands_to(){ return expands_to; }
+	public SpecialFormType to_type(Token token){
+		return new SpecialFormType(token, expands_to);
 	}
 
 	// maps for easier and faster matching

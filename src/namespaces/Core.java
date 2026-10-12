@@ -5,7 +5,6 @@ import REPL.Reader;
 import exceptions.MissingArgumentException;
 import exceptions.ReadFileErrorException;
 import exceptions.TypeMismatchException;
-import grammar.ReservedWord;
 import tokenization.Token;
 import types.*;
 
@@ -18,22 +17,6 @@ public class Core extends BaseNamespace{
 
 	public Core(){
 		super();
-
-//		defs.put(Operator.ADD.symbol(),  Core::sum);
-//		defs.put("-",  Core::sub);
-//		defs.put("*",  Core::mul);
-//		defs.put("/",  Core::div);
-//
-//		defs.put("==", Core::eq);
-//		defs.put("!=", Core::neq);
-//		defs.put(">",  Core::gt);
-//		defs.put(">=", Core::gte);
-//		defs.put("<",  Core::lt);
-//		defs.put("<=", Core::lte);
-//
-//		defs.put("&&", Core::and);
-//		defs.put("||", Core::or);
-//		defs.put("!",  Core::not);
 
 		defs.put("for",      Core::for_loop);
 		defs.put("while",    Core::while_loop);
@@ -80,7 +63,6 @@ public class Core extends BaseNamespace{
 		//TODO: assert for testing?
 
 	}
-
 
 	private static BaseType run(Env env, Token token, BaseType[] fn_args){
 		require_args(1, fn_args.length, "run", token);
@@ -142,7 +124,7 @@ public class Core extends BaseNamespace{
 	}
 
 
-	private static BaseType and(Env env, Token token, BaseType[] fn_args){
+	public static BaseType and(Env env, Token token, BaseType[] fn_args){
 		require_args(2, fn_args.length, "&&", token);
 		for(var arg : fn_args){
 			if(!arg.isTruthy()) return new FalseType(token);
@@ -150,7 +132,7 @@ public class Core extends BaseNamespace{
 		return new TrueType(token);
 	}
 
-	private static BaseType or(Env env, Token token, BaseType[] fn_args){
+	public static BaseType or(Env env, Token token, BaseType[] fn_args){
 		require_args(2, fn_args.length, "||", token);
 		for(var arg : fn_args){
 			if(arg.isTruthy()) return new TrueType(token);
@@ -158,7 +140,7 @@ public class Core extends BaseNamespace{
 		return new FalseType(token);
 	}
 
-	private static BaseType not(Env env, Token token, BaseType[] fn_args){
+	public static BaseType not(Env env, Token token, BaseType[] fn_args){
 		require_args(1, fn_args.length, "!", token);
 		return fn_args[0].isTruthy() ? new FalseType(token) : new TrueType(token);
 	}
@@ -175,27 +157,36 @@ public class Core extends BaseNamespace{
 		return new NullType(token);
 	}
 
-	public static BaseType sum(Env env, Token token, BaseType[] fn_args){
+
+
+
+	public static BaseType add(Env env, Token token, BaseType[] fn_args){
 		return reduce_all(
 			"+", token, fn_args, (val, curry) -> curry + val
 		);
 	}
 
-	private static BaseType sub(Env env, Token token, BaseType[] fn_args){
+	public static BaseType sub(Env env, Token token, BaseType[] fn_args){
 		return reduce_all(
 			"-", token, fn_args, (val, curry) -> curry - val
 		);
 	}
 
-	private static BaseType mul(Env env, Token token, BaseType[] fn_args){
+	public static BaseType mul(Env env, Token token, BaseType[] fn_args){
 		return reduce_all(
 			"*", token, fn_args, (val, curry) -> curry * val
 		);
 	}
 
-	private static BaseType div(Env env, Token token, BaseType[] fn_args){
+	public static BaseType div(Env env, Token token, BaseType[] fn_args){
 		return reduce_all(
 			"/", token, fn_args, (val, curry) -> curry / val
+		);
+	}
+
+	public static BaseType mod(Env env, Token token, BaseType[] fn_args){
+		return reduce_all(
+			"%", token, fn_args, (val, curry) -> curry % val
 		);
 	}
 
@@ -272,42 +263,42 @@ public class Core extends BaseNamespace{
 		);
 	}
 
-	private static BaseType eq(Env env, Token token, BaseType[] fn_args){
+	public static BaseType eq(Env env, Token token, BaseType[] fn_args){
 		return compare_all(
 			"==", token, fn_args,
 			(a, b) -> a.compareTo(b) == 0
 		);
 	}
 
-	private static BaseType neq(Env env, Token token, BaseType[] fn_args){
+	public static BaseType neq(Env env, Token token, BaseType[] fn_args){
 		return compare_all(
 			"!=", token, fn_args,
 			(a, b) -> a.compareTo(b) != 0
 		);
 	}
 
-	private static BaseType lt(Env env, Token token, BaseType[] fn_args){
+	public static BaseType lt(Env env, Token token, BaseType[] fn_args){
 		return compare_all(
 			"<", token, fn_args,
 			(a, b) -> a.compareTo(b) < 0
 		);
 	}
 
-	private static BaseType gt(Env env, Token token, BaseType[] fn_args){
+	public static BaseType gt(Env env, Token token, BaseType[] fn_args){
 		return compare_all(
 			">", token, fn_args,
 			(a, b) -> a.compareTo(b) > 0
 		);
 	}
 
-	private static BaseType lte(Env env, Token token, BaseType[] fn_args){
+	public static BaseType lte(Env env, Token token, BaseType[] fn_args){
 		return compare_all(
 			"<=", token, fn_args,
 			(a, b) -> a.compareTo(b) <= 0
 		);
 	}
 
-	private static BaseType gte(Env env, Token token, BaseType[] fn_args){
+	public static BaseType gte(Env env, Token token, BaseType[] fn_args){
 		return compare_all(
 			">=", token, fn_args,
 			(a, b) -> a.compareTo(b) >= 0

@@ -4,7 +4,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 //TODO: rename to special forms?
-public enum ReservedWord{
+public enum SpecialForm{
 	CONST("const"),
 	LET("let"),
 	VAR("var"),
@@ -31,7 +31,7 @@ public enum ReservedWord{
 
 	final private String expected_token;
 
-	ReservedWord(final String expected_token){
+	SpecialForm(final String expected_token){
 		this.expected_token = expected_token;
 	}
 
@@ -41,7 +41,7 @@ public enum ReservedWord{
 
 	// map for easier and faster matching
 
-	final private static Map<String, ReservedWord> from_string_map;
+	final private static Map<String, SpecialForm> from_string_map;
 
 	static {
 		from_string_map = new HashMap<>();
@@ -50,7 +50,7 @@ public enum ReservedWord{
 		}
 	}
 
-	public static ReservedWord from_string(final String str){
+	public static SpecialForm from_string(final String str){
 		return from_string_map.get(str);
 	}
 

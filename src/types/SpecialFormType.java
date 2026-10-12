@@ -1,11 +1,11 @@
 package types;
 
-import grammar.ReservedWord;
+import grammar.SpecialForm;
 import tokenization.Token;
 
-public class ReservedWordType extends AtomType<ReservedWord>{
+public class SpecialFormType extends AtomType<SpecialForm>{
 
-	public ReservedWordType(Token token, ReservedWord keyword){
+	public SpecialFormType(Token token, SpecialForm keyword){
 		super(token, keyword);
 		assert(token.str().equals(keyword.getExpectedToken()));
 	}

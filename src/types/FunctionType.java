@@ -1,7 +1,7 @@
 package types;
 
 import exceptions.BaseException;
-import grammar.ReservedWord;
+import grammar.SpecialForm;
 import tokenization.Token;
 
 public class FunctionType extends AtomType<LambdaFunction>{
@@ -20,6 +20,6 @@ public class FunctionType extends AtomType<LambdaFunction>{
 
 	@Override
 	public String toString(){
-		return ReservedWord.FUNCTION.toString();
+		return SpecialForm.FUNCTION.toString();
 	}
 }

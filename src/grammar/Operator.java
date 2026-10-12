@@ -10,7 +10,7 @@ public enum Operator{
 	MULTIPLY("*", "mul"),
 	DIVIDE("/", "div"),
 	MODULO("%", "mod"),
-	IS_EQUAL("=", "eq"),
+	IS_EQUAL("==", "eq"),
 	IS_NOT_EQUAL("!=", "neq"),
 	IS_LESS("<", "lt"),
 	IS_LESS_OR_EQUAL("<=", "lte"),

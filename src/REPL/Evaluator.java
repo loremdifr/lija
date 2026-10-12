@@ -3,7 +3,7 @@ package REPL;
 import exceptions.BaseException;
 import exceptions.SyntaxErrorException;
 import grammar.Operator;
-import grammar.ReservedWord;
+import grammar.SpecialForm;
 import namespaces.Core;
 import tokenization.Token;
 import types.*;
@@ -66,12 +66,8 @@ final public class Evaluator{
 	static private ResultOrCall eval_list(ListType list, final Env env){
 		if(list.isEmpty()) return new EvalResult(list);
 
-		if(list.getFirst() instanceof OperatorType o){
-			return eval_operator(o, list.exceptTheFirstOne(), env);
-		}
-
 		// check if the first element is a reserved word
-		if(list.getFirst() instanceof ReservedWordType w){
+		if(list.getFirst() instanceof SpecialFormType w){
 			return eval_reserved_word(w, list.exceptTheFirstOne(), env);
 		}
 
@@ -81,6 +77,13 @@ final public class Evaluator{
 		// NOTE: For function invokation, we want the token for where the
 		//       function was used, not defined
 		final var fn_token = list.token();
+
+		// operators are applied just like functions, after the params are evaluated
+		// TODO: maybe get the function from the operator and simply go through the
+		//       same mechanism as below instead?
+		if(list.getFirst() instanceof OperatorType o){
+			return eval_operator(o, list.exceptTheFirstOne(), env);
+		}
 
 		// for core functions we simply apply them
 		if(list.getFirst() instanceof FunctionType fn_type){
@@ -111,47 +114,50 @@ final public class Evaluator{
 		final ListType params,
 		final Env env
 	){
-		return switch(operator.value()){
-			case Operator.ADD -> apply_operator(Core::sum, env, operator.token(), params);
-			//TODO: probably better to have all of this inside the Operator Enum no?
-			//			case ReservedWord.SUBTRACT            -> apply_operator();
-			//			case ReservedWord.MULTIPLY            -> apply_operator();
-			//			case ReservedWord.DIVIDE              -> apply_operator();
-			//			case ReservedWord.MODULO              -> apply_operator();
-			//			case ReservedWord.IS_EQUAL            -> apply_operator();
-			//			case ReservedWord.IS_NOT_EQUAL        -> apply_operator();
-			//			case ReservedWord.IS_LESS             -> apply_operator();
-			//			case ReservedWord.IS_LESS_OR_EQUAL    -> apply_operator();
-			//			case ReservedWord.IS_GREATER          -> apply_operator();
-			//			case ReservedWord.IS_GREATER_OR_EQUAL -> apply_operator();
-			//			case ReservedWord.AND                 -> apply_operator();
-			//			case ReservedWord.OR                  -> apply_operator();
-			//			case ReservedWord.NOT                 -> apply_operator();
+
+		//TODO: dynamic dispatch
+		final LambdaFunction operator_fn = switch(operator.value()){
+			case ADD   			     -> Core::add;
+			case SUBTRACT            -> Core::sub;
+			case MULTIPLY            -> Core::mul;
+			case DIVIDE              -> Core::div;
+			case MODULO              -> Core::mod;
+			case IS_EQUAL            -> Core::eq;
+			case IS_NOT_EQUAL        -> Core::neq;
+			case IS_LESS             -> Core::lt;
+			case IS_LESS_OR_EQUAL    -> Core::lte;
+			case IS_GREATER          -> Core::gt;
+			case IS_GREATER_OR_EQUAL -> Core::gte;
+			case AND                 -> Core::and;
+			case OR                  -> Core::or;
+			case NOT                 -> Core::not;
 			default -> throw new SyntaxErrorException(
 				"This is an unimplemented operator, you can't use it. sorry!",
 				operator.token().span()
 			);
 		};
+
+		return apply_operator(operator_fn, env, operator.token(), params);
 	}
 
 	static private ResultOrCall eval_reserved_word(
-		final ReservedWordType reserved_word,
+		final SpecialFormType reserved_word,
 		final ListType params,
 		final Env env
 	){
 		// when it's a list, check if the first item is a reserved word
 		return switch(reserved_word.value()){
-		 	case ReservedWord.VAR -> {
+		 	case SpecialForm.VAR -> {
 				defineSymbols(env, params);
 				yield new EvalResult(new TrueType(reserved_word.token()));
 			}
 
-			case ReservedWord.SCOPE -> make_scope(params, env);
+			case SpecialForm.SCOPE -> make_scope(params, env);
 
-			case ReservedWord.LAMBDA_FUNCTION -> new EvalResult(
+			case SpecialForm.LAMBDA_FUNCTION -> new EvalResult(
 				make_user_function(reserved_word, params, env)
 			);
-			case ReservedWord.FUNCTION -> {
+			case SpecialForm.FUNCTION -> {
 				//TODO: how to make this more strict?
 				final var lambda = make_user_function(
 					reserved_word, params.exceptTheFirstOne(), env
@@ -160,8 +166,8 @@ final public class Evaluator{
 				defineSymbols(env, new ListType(reserved_word.token(), symbol_def));
 				yield new EvalResult(new TrueType(reserved_word.token()));
 			}
-			case ReservedWord.DO -> eval_all_and_return_last_one(params, env);
-			case ReservedWord.IF -> {
+			case SpecialForm.DO -> eval_all_and_return_last_one(params, env);
+			case SpecialForm.IF -> {
 				//TODO: i need to bring here the require_args function from the Core
 				if(params.size() < 2){
 					throw new SyntaxErrorException(
@@ -224,7 +230,7 @@ final public class Evaluator{
 	}
 
 	static private UserFunctionType make_user_function(
-		final ReservedWordType reserved_word,
+		final SpecialFormType reserved_word,
 		final ListType list,
 		final Env env
 	){

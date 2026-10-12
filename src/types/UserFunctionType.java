@@ -1,6 +1,6 @@
 package types;
 
-import grammar.ReservedWord;
+import grammar.SpecialForm;
 import tokenization.Token;
 //NOTE: this shouldn't be needed, no?
 
@@ -32,7 +32,7 @@ public class UserFunctionType extends AtomType<ListType>{
 
 	@Override
 	public String toString(){
-		return ReservedWord.FUNCTION.toString();
+		return SpecialForm.FUNCTION.toString();
 	}
 
 }

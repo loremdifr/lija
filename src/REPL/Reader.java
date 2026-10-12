@@ -5,7 +5,7 @@ import exceptions.InvalidSymbolException;
 import exceptions.SyntaxErrorException;
 import grammar.GrammarRule;
 import grammar.Operator;
-import grammar.ReservedWord;
+import grammar.SpecialForm;
 import tokenization.*;
 import types.*;
 
@@ -146,9 +146,9 @@ final public class Reader{
 		}
 
 		// try reserved words
-		final var reserved_word = ReservedWord.from_string(token_str);
+		final var reserved_word = SpecialForm.from_string(token_str);
 		if(reserved_word != null){
-			 return new ReservedWordType(curr_token, reserved_word);
+			 return new SpecialFormType(curr_token, reserved_word);
 		}
 
 		// try operators
