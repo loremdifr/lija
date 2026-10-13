@@ -5,7 +5,6 @@ import exceptions.ArgumentCountMismatchException;
 import exceptions.ArgumentMismatchException;
 import exceptions.BaseException;
 import grammar.SpecialForm;
-import tokenization.Token;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -17,7 +16,6 @@ public class FunctionType extends AtomType<LambdaFunction>{
 	//TODO: support variadics?
 	private final List<FunctionParam> params;
 
-//	private final Map<String, BaseType> param;
 
 	public FunctionType(
 		LambdaFunction value,
@@ -68,6 +66,17 @@ public class FunctionType extends AtomType<LambdaFunction>{
 				);
 			}
 		}
+	}
+
+	public String signature(String bound_symbol){
+		//TODO: type signature conflict with lambdas?
+		final var formatted_params = "x:int"; //TODO:
+		final var return_type = "void"; //TODO:
+		return "%s(%s):%s".formatted(
+			bound_symbol == null ? "<lambda:%d>".formatted(id()) : bound_symbol,
+			formatted_params,
+			return_type
+		);
 	}
 
 }
