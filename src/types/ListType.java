@@ -1,37 +1,26 @@
 package types;
 
-import tokenization.Token;
-
 import java.util.*;
 import java.util.function.Function;
 
 public class ListType extends BaseType
 implements Iterable<BaseType>, ContainerType{
 	final private List<BaseType> list;
-//	final private BraceType brace_type;
 
-	public ListType(Token token){
-		super(token);
+	public ListType(){
+		super();
 		this.list = new ArrayList<>();
-//		this.brace_type = brace_type;
 	}
 
-	public ListType(Token token, List<BaseType> lisp_types){
-		this(token);
+	public ListType(List<BaseType> lisp_types){
+		this();
 		this.list.addAll(lisp_types);
 	}
 
-	public ListType(Token token, BaseType[] lisp_types){
-		this(token);
+	public ListType(BaseType[] lisp_types){
+		this();
 		Collections.addAll(this.list, lisp_types);
 	}
-
-//	public void push(BaseType value){
-//		this.list.add(value);
-//	}
-
-
-//	public BraceType brace_type(){ return this.brace_type; }
 
 	public BaseType getFirst(){ return list.getFirst(); }
 	public BaseType getLast(){ return list.getLast(); }
@@ -39,13 +28,13 @@ implements Iterable<BaseType>, ContainerType{
 	public ListType exceptTheFirstOne(){
 		var new_list = new ArrayList<>(list);
 		new_list.removeFirst();
-		return new ListType(token, new_list);
+		return new ListType(new_list);
 	}
 
 	public ListType exceptTheLastOne(){
 		var new_list = new ArrayList<>(list);
 		new_list.removeLast();
-		return new ListType(token, new_list);
+		return new ListType(new_list);
 	}
 
 	public Map<BaseType, BaseType> toMap()
@@ -64,17 +53,10 @@ implements Iterable<BaseType>, ContainerType{
 			strings.add(lisp_type.toString());
 		}
 		return "(" + String.join(" ", strings) + ")";
-		//TODO:
-//		return switch(brace_type){
-//			case PARENS -> "(" + String.join(" ", strings) + ")";
-//			case SQUARE -> "[" + String.join(" ", strings) + "]";
-//			case CURLY -> "{" + String.join(" ", strings) + "}";
-//		};
 	}
 
 	public ListType map(Function<BaseType, BaseType> fn){
 		return new ListType(
-			this.token(),
 			this.list.stream().map(fn).toList()
 		);
 	}
@@ -118,7 +100,7 @@ implements Iterable<BaseType>, ContainerType{
 		try{
 			return list.get(index);
 		}catch(IndexOutOfBoundsException e){
-			return new NullType(token);
+			return new NullType();
 		}
 	}
 }

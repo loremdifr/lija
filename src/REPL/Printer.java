@@ -25,13 +25,16 @@ final public class Printer{
 	static public void print_exception(List<String> source_lines, BaseException e){
 		// TODO: we should make sure we print the surrounding context
 
+		//TODO: grab the top of the stack
+		//TODO: grab the binding definition?
+		final var top_stack_frame = Evaluator.top_stack_frame();
 		final var line = source_lines.get(
-			e.span().from().line()
+			top_stack_frame.from().line()
 		);
 
 		//error highlight
-		final var from = e.span().from();
-		final var to   = e.span().to();
+		final var from = top_stack_frame.from();
+		final var to   = top_stack_frame.to();
 		final var in_same_line = to.line() == from.line();
 		final var cols_before  = from.column();
 		final var cols_after   = in_same_line
@@ -45,7 +48,6 @@ final public class Printer{
 			from.column() + 1
 
 		);
-
 
 		final var left_margin = " %s %s";
 		final var line_number = "" + (from.line() + 1);
@@ -80,9 +82,11 @@ final public class Printer{
 				System.err.printf(
 					" %s⤷ %s (%d:%d)\n",
 					" ".repeat(stack_counter++),
-					stack_frame.str(),
-					stack_frame.span().from().line() + 1,
-					stack_frame.span().from().column() + 1
+					source_lines.get(
+						stack_frame.from().line()
+					),
+					stack_frame.from().line() + 1,
+					stack_frame.from().column() + 1
 				);
 			}
 		}
@@ -91,4 +95,5 @@ final public class Printer{
 		System.out.println(); // idk why flush doesn't work here
 		System.out.println();
 	}
+
 }

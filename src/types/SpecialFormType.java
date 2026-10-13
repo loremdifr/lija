@@ -1,13 +1,12 @@
 package types;
 
 import grammar.SpecialForm;
-import tokenization.Token;
 
 public class SpecialFormType extends AtomType<SpecialForm>{
 
-	public SpecialFormType(Token token, SpecialForm keyword){
-		super(token, keyword);
-		assert(token.str().equals(keyword.getExpectedToken()));
+	public SpecialFormType(String value_string, SpecialForm special_form){
+		super(special_form);
+		assert(value_string.equals(special_form.getExpectedToken()));
 	}
 
 	@Override

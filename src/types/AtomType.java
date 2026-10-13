@@ -6,10 +6,10 @@ abstract public class AtomType<T> extends BaseType{
 	protected final T value;
 
 	public AtomType(
-		Token token,
+//		Token token,
 		T value
 	){
-		super(token);
+		super();
 		this.value = value;
 	}
 

@@ -1,14 +1,11 @@
 package exceptions;
 
-import tokenization.SourceSpan;
-
 public class SyntaxErrorException extends BaseException{
 
 	public SyntaxErrorException(
-		String message,
-		SourceSpan span
+		String message
 	){
-		super(message, span);
+		super(message);
 	}
 
 	@Override

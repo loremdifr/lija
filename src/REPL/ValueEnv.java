@@ -1,25 +1,27 @@
-package types;
+package REPL;
 
 import exceptions.InvalidSymbolException;
 import exceptions.SyntaxErrorException;
 import tokenization.*;
+import types.*;
 
 import java.util.HashMap;
 
-//TODO: this class should be in a dfferent package
-public class Env{
+public class ValueEnv{
 
 	final private HashMap<SymbolType, BaseType> defs;
-	final private Env outer;
+	final private HashMap<SymbolType, SourceSpan> defs_sources;
+	final private ValueEnv outer;
 
-	public Env(Env outer){
+	public ValueEnv(ValueEnv outer){
 		super();
 		this.outer = outer;
 		this.defs = new HashMap<>();
+		this.defs_sources = new HashMap<>();
 	}
 
-	public Env(
-		Env outer,
+	public ValueEnv(
+		ValueEnv outer,
 		ListType params,
 		ListType args
 	) throws SyntaxErrorException, IndexOutOfBoundsException{
@@ -32,9 +34,9 @@ public class Env{
 			if(param instanceof SymbolType symbol){
 				defineSymbol(symbol, value);
 			}else{
+				//TODO: better named exception
 				throw new SyntaxErrorException(
-					"This should be a Symbol.",
-					param.token().span()
+					"This should be a Symbol."
 				);
 			}
 		}
@@ -45,31 +47,10 @@ public class Env{
 		BaseType value
 	){
 		this.defs.put(symbol, value);
-	}
-
-
-	public void defineFunction(
-		SymbolType symbol,
-		LambdaFunction fn
-	){
-
-		this.defs.put(symbol, new FunctionType(symbol.token(), fn));
-	}
-
-	public void defineCoreFunction(
-		String symbol,
-		LambdaFunction fn
-	){
-		defineFunction(new SymbolType(
-			new Token(
-				symbol,
-				TokenType.SYMBOL,
-				new SourceSpan(
-					new SourcePos(0,0),
-					new SourcePos(0,0)
-				)
-			)
-		), fn);
+		this.defs_sources.put(
+			symbol,
+			Reader.get_source_span(symbol)
+		);
 	}
 
 	public BaseType get(
@@ -81,7 +62,13 @@ public class Env{
 			if(val != null) return val;
 			curr_env = curr_env.outer;
 		}
-		throw new InvalidSymbolException(key.token().span());
+		throw new InvalidSymbolException();
+	}
+
+	public SourceSpan get_source_span(
+		SymbolType key
+	) throws InvalidSymbolException{
+		return defs_sources.get(key);
 	}
 
 }

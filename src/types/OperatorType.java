@@ -1,15 +1,14 @@
 package types;
 
 import grammar.Operator;
-import tokenization.Token;
 
 public class OperatorType extends AtomType<Operator>{
 
-	public OperatorType(Token token, Operator keyword){
-		super(token, keyword);
+	public OperatorType(String string_value, Operator operator){
+		super(operator);
 		assert(
-			token.str().equals(keyword.symbol())
-			|| token.str().equals(keyword.expands_to())
+			string_value.equals(operator.symbol())
+			|| string_value.equals(operator.expands_to())
 		);
 	}
 

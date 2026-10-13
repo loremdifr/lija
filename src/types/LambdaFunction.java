@@ -1,12 +1,12 @@
 package types;
 
+import REPL.ValueEnv;
 import exceptions.BaseException;
-import tokenization.Token;
 
 public interface LambdaFunction{
+	//TODO: should this really throw BaseException or is that a vestige from require_args?
 	BaseType call(
-		Env env,
-		Token token,
+		ValueEnv valueEnv,
 		BaseType... args
 	) throws BaseException;
 }

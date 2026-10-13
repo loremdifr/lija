@@ -1,7 +1,6 @@
 package exceptions;
 
 import grammar.GrammarRule;
-import tokenization.SourceSpan;
 
 public class BraceMismatchException extends SyntaxErrorException{
 
@@ -9,9 +8,9 @@ public class BraceMismatchException extends SyntaxErrorException{
 	final private String received;
 
 	public BraceMismatchException(
-		String expected, String received, SourceSpan span
+		String expected, String received
 	){
-		super(make_exception_message(expected, received), span);
+		super(make_exception_message(expected, received));
 		this.received = received;
 		this.expected = expected;
 	}

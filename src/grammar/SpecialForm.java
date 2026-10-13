@@ -3,7 +3,6 @@ package grammar;
 import java.util.HashMap;
 import java.util.Map;
 
-//TODO: rename to special forms?
 public enum SpecialForm{
 	CONST("const"),
 	LET("let"),
@@ -26,7 +25,6 @@ public enum SpecialForm{
 	//references
 	REF("ref"),
 	DEREF("deref"),
-
 	;
 
 	final private String expected_token;

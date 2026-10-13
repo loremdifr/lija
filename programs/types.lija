@@ -1,0 +1,35 @@
+(var my_int 10); //type inferred
+(var annotated_int :int 10);
+(var default_init_int :int); //0
+(var nothing :void null);
+(var my_type :kind void); //type of a type
+
+(var my_array :[int] [1 2 3 4 5]); //unsized
+(var my_arr [1 2 3]); //inferred
+(var sized_arr :[5 int] [0 0 0 0 0]); //sized
+(var vec2i :[int int]);
+(var pair :[string int] ["a" 1]);
+(var empty_map :[:pair] []); // need better syntax for this
+(var my_map :[:pair] ["a" 1, "b" 2, "c" 3]); // commas optional? hgmmmm...
+
+(var nullable_str :[+ string void] null);
+(type string? :[+ string void]);
+(var my_string :string? null);
+
+(type user :[*
+    name :string,
+    age :int,
+    is_active :bool,
+]);
+(var my_user :user);
+
+(type circle :[*
+    radius: float
+]);
+(type rectangle :[*
+    width: float,
+    height: float
+]);
+(type shape :[+ circle square]);
+
+(var hmmmmmm :[** 5 int] [1 2 3 4 5]);

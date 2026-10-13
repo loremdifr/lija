@@ -1,18 +1,13 @@
 package exceptions;
 
-
-import tokenization.SourceSpan;
-
 import java.io.IOException;
 import java.nio.file.AccessDeniedException;
-import java.nio.file.DirectoryIteratorException;
-import java.nio.file.InvalidPathException;
 import java.nio.file.NoSuchFileException;
 
 public class ReadFileErrorException extends SyntaxErrorException{
 
-	public ReadFileErrorException(IOException io_exception, SourceSpan span){
-		super(io_exception_to_message(io_exception), span);
+	public ReadFileErrorException(IOException io_exception){
+		super(io_exception_to_message(io_exception));
 	}
 
 	static private String io_exception_to_message(IOException io_exception){

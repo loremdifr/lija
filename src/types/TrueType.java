@@ -1,13 +1,11 @@
 package types;
 
-import tokenization.Token;
-
 public class TrueType extends AtomType<Boolean>
 implements NumericType{
 
 
-	public TrueType(Token token){
-		super(token, true);
+	public TrueType(){
+		super(true);
 	}
 
 	@Override

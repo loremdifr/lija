@@ -10,25 +10,22 @@ public class TypeMismatchException extends BaseException{
 
 	public TypeMismatchException(
 		Class<?> expected_type,
-		BaseType received,
-		SourceSpan span
+		BaseType received
 	){
 		super(
 			"Expected '%s' type here, got '%s' instead. (%s)".formatted(
 				expected_type.getSimpleName(),
 				received.getClass().getSimpleName(),
 				received.toString()
-			),
-			span);
+			));
 		this.expected_type = expected_type;
 		this.received = received;
 	}
 
 	public TypeMismatchException(
-		TypeMismatchException e,
-		SourceSpan span
+		TypeMismatchException e
 	){
-		this(e.expected_type(), e.received(), span);
+		this(e.expected_type(), e.received());
 	}
 
 	public BaseType received(){

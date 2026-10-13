@@ -190,8 +190,8 @@ public class Lexer{
 			case IN_SYMBOL   -> submit_buffer(TokenType.SYMBOL);
 			case IN_COMMENTS -> submit_buffer(TokenType.COMMENT);
 			case START       -> {}
-			case IN_STRING   -> throw new MissingCloseDoubleQuoteException(last_span);
-			case IN_CHAR     -> throw new MissingCloseSingleQuoteException(last_span);
+			case IN_STRING   -> throw new MissingCloseDoubleQuoteException();
+			case IN_CHAR     -> throw new MissingCloseSingleQuoteException();
 		}
 
 		return tokens;

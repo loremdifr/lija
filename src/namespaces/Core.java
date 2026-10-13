@@ -1,17 +1,16 @@
 package namespaces;
 
+import REPL.ValueEnv;
 import REPL.Evaluator;
 import REPL.Reader;
-import exceptions.MissingArgumentException;
+import exceptions.ArgumentCountMismatchException;
 import exceptions.ReadFileErrorException;
 import exceptions.TypeMismatchException;
-import tokenization.Token;
 import types.*;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.function.BiFunction;
 
 public class Core extends BaseNamespace{
 
@@ -64,23 +63,23 @@ public class Core extends BaseNamespace{
 
 	}
 
-	private static BaseType run(Env env, Token token, BaseType[] fn_args){
-		require_args(1, fn_args.length, "run", token);
-		final var file_content = str_from_file(env, token, fn_args);
+	private static BaseType run(ValueEnv valueEnv, BaseType[] fn_args){
+		require_args(1, fn_args.length, "run");
+		final var file_content = str_from_file(valueEnv, fn_args);
 		//TODO: how do put the file_content inside the actually running program?
-		final var parsed_ast = str_parse(env, token, new BaseType[]{file_content});
-		return eval(env, token, new BaseType[]{parsed_ast});
+		final var parsed_ast = str_parse(valueEnv, new BaseType[]{file_content});
+		return eval(valueEnv, new BaseType[]{parsed_ast});
 	}
 
 
-	private static BaseType eval(Env env, Token token, BaseType[] fn_args){
-		require_args(1, fn_args.length, "eval", token);
+	private static BaseType eval(ValueEnv valueEnv, BaseType[] fn_args){
+		require_args(1, fn_args.length, "eval");
 		final var first_arg = fn_args[0];
-		return Evaluator.evaluate(first_arg, env, token);
+		return Evaluator.evaluate(first_arg, valueEnv);
 	}
 
-	private static BaseType str_parse(Env env, Token token, BaseType[] fn_args){
-		require_args(1, fn_args.length, "str.parse", token);
+	private static BaseType str_parse(ValueEnv valueEnv, BaseType[] fn_args){
+		require_args(1, fn_args.length, "str.parse");
 		final var first_arg = fn_args[0];
 		if(first_arg instanceof StringType str){
 			//unpack string
@@ -89,289 +88,139 @@ public class Core extends BaseNamespace{
 			);
 			//it's possible the string is empty or only full of comments:
 			return parsed_ast.isEmpty()
-				? new NullType(token)
-				: new ListType(token, parsed_ast);
+				? new NullType()
+				: new ListType(parsed_ast);
 
 		}
 		return first_arg;
 	}
 
-	private static BaseType str_from_file(Env env, Token token, BaseType[] fn_args){
-		require_args(1, fn_args.length, "str.from_file", token);
+	private static BaseType str_from_file(ValueEnv valueEnv, BaseType[] fn_args){
+		require_args(1, fn_args.length, "str.from_file");
 		final var first_arg = fn_args[0];
 		if(first_arg instanceof StringType str){
 			try{
 				final var file_path    = Path.of(str.value());
 				final var file_content = Files.readString(file_path);
-				return new StringType(token, file_content);
+				return new StringType(file_content);
 			}catch(IOException e){
-				throw new ReadFileErrorException(e, token.span());
+				throw new ReadFileErrorException(e);
 			}
 		}
-		throw new TypeMismatchException(StringType.class, first_arg, token.span());
+		throw new TypeMismatchException(StringType.class, first_arg);
 
 	}
 
-	private static BaseType print_source(Env env, Token token, BaseType[] fn_args){
-		require_args(1, fn_args.length, "print_source", token);
+	private static BaseType print_source(ValueEnv valueEnv, BaseType[] fn_args){
+		require_args(1, fn_args.length, "print_source");
 		System.out.println(fn_args[0].toSource());
-		return new NullType(token);
+		return new NullType();
 	}
 
-	private static BaseType to_source_str(Env env, Token token, BaseType[] fn_args){
-		require_args(1, fn_args.length, "to_source_str", token);
-		return new StringType(token, fn_args[0].toSource());
+	private static BaseType to_source_str(ValueEnv valueEnv, BaseType[] fn_args){
+		require_args(1, fn_args.length, "to_source_str");
+		return new StringType(fn_args[0].toSource());
 	}
 
 
-	public static BaseType and(Env env, Token token, BaseType[] fn_args){
-		require_args(2, fn_args.length, "&&", token);
-		for(var arg : fn_args){
-			if(!arg.isTruthy()) return new FalseType(token);
-		}
-		return new TrueType(token);
-	}
 
-	public static BaseType or(Env env, Token token, BaseType[] fn_args){
-		require_args(2, fn_args.length, "||", token);
-		for(var arg : fn_args){
-			if(arg.isTruthy()) return new TrueType(token);
-		}
-		return new FalseType(token);
-	}
 
-	public static BaseType not(Env env, Token token, BaseType[] fn_args){
-		require_args(1, fn_args.length, "!", token);
-		return fn_args[0].isTruthy() ? new FalseType(token) : new TrueType(token);
-	}
-
-	private static BaseType for_loop(Env env, Token token, BaseType[] fn_args){
-		require_args(4, fn_args.length, "for", token);
+	private static BaseType for_loop(ValueEnv valueEnv, BaseType[] fn_args){
+		require_args(4, fn_args.length, "for");
 		//TODO:
-		return new NullType(token);
+		return new NullType();
 	}
 
-	private static BaseType while_loop(Env env, Token token, BaseType[] fn_args){
-		require_args(2, fn_args.length, "while", token);
+	private static BaseType while_loop(ValueEnv valueEnv, BaseType[] fn_args){
+		require_args(2, fn_args.length, "while");
 		//TODO:
-		return new NullType(token);
+		return new NullType();
 	}
 
-
-
-
-	public static BaseType add(Env env, Token token, BaseType[] fn_args){
-		return reduce_all(
-			"+", token, fn_args, (val, curry) -> curry + val
-		);
-	}
-
-	public static BaseType sub(Env env, Token token, BaseType[] fn_args){
-		return reduce_all(
-			"-", token, fn_args, (val, curry) -> curry - val
-		);
-	}
-
-	public static BaseType mul(Env env, Token token, BaseType[] fn_args){
-		return reduce_all(
-			"*", token, fn_args, (val, curry) -> curry * val
-		);
-	}
-
-	public static BaseType div(Env env, Token token, BaseType[] fn_args){
-		return reduce_all(
-			"/", token, fn_args, (val, curry) -> curry / val
-		);
-	}
-
-	public static BaseType mod(Env env, Token token, BaseType[] fn_args){
-		return reduce_all(
-			"%", token, fn_args, (val, curry) -> curry % val
-		);
-	}
-
-	private static BaseType print(Env env, Token token, BaseType[] fn_args){
-		require_args(1, fn_args.length, "print", token);
+	private static BaseType print(ValueEnv valueEnv, BaseType[] fn_args){
+		require_args(1, fn_args.length, "print");
 		System.out.print(fn_args[0].toPrint());
-		return new NullType(token);
+		return new NullType();
 	}
 
-	private static BaseType println(Env env, Token token, BaseType[] fn_args){
-		require_args(1, fn_args.length, "println", token);
+	private static BaseType println(ValueEnv valueEnv, BaseType[] fn_args){
+		require_args(1, fn_args.length, "println");
 		var out = new StringBuilder();
 		for(var arg : fn_args){
 			out.append(arg.toPrint());
 		}
 		System.out.println(out);
-		return new NullType(token);
+		return new NullType();
 	}
 
-	private static BaseType printf(Env env, Token token, BaseType[] fn_args){
-		require_args(2, fn_args.length, "printf", token);
+	private static BaseType printf(ValueEnv valueEnv, BaseType[] fn_args){
+		require_args(2, fn_args.length, "printf");
 		//str.fmt "string ${test} interpolation"
 		//TODO:
-		return new NullType(token);
+		return new NullType();
 	}
 
-	private static BaseType list(Env env, Token token, BaseType[] fn_args){
-		return new ListType(token, fn_args);
+	private static BaseType list(ValueEnv valueEnv, BaseType[] fn_args){
+		return new ListType(fn_args);
 	}
 
-	private static BaseType is_string(Env env, Token token, BaseType[] fn_args){
-		return is_type(StringType.class, token, fn_args);
+	private static BaseType is_string(ValueEnv valueEnv, BaseType[] fn_args){
+		return is_type(StringType.class, fn_args);
 	}
 
-	private static BaseType is_list(Env env, Token token, BaseType[] fn_args){
-		return is_type(ListType.class, token, fn_args);
+	private static BaseType is_list(ValueEnv valueEnv, BaseType[] fn_args){
+		return is_type(ListType.class, fn_args);
 	}
 
-	private static AtomType<Boolean> is_type(
-		Class<?> expected,
-		Token token,
-		BaseType[] fn_args
-	){
-		if(fn_args.length == 0)             return new FalseType(token);
-		if(expected.isInstance(fn_args[0])) return new TrueType(token);
-		return new FalseType(token);
+	private static AtomType<Boolean> is_type(Class<?> expected, BaseType[] fn_args){
+		if(fn_args.length == 0)             return new FalseType();
+		if(expected.isInstance(fn_args[0])) return new TrueType();
+		return new FalseType();
 	}
 
-	private static BaseType is_empty(Env env, Token token, BaseType[] fn_args){
-		if(fn_args.length == 0) return new TrueType(token);
+	private static BaseType is_empty(ValueEnv valueEnv, BaseType[] fn_args){
+		if(fn_args.length == 0) return new TrueType();
 
 		return switch(fn_args[0]){
 			case ListType l -> l.isEmpty()
-					? new TrueType(token)
-					: new FalseType(token);
+					? new TrueType()
+					: new FalseType();
 
 			case NumericType n -> n.toInteger() == 0
-					? new TrueType(token)
-					: new FalseType(token);
+					? new TrueType()
+					: new FalseType();
 
 			default -> throw new TypeMismatchException(
-				ContainerType.class, fn_args[0], token.span()
+				ContainerType.class, fn_args[0]
 			);
 		};
 	}
 
-	private static BaseType count(Env env, Token token, BaseType[] fn_args){
-		if(fn_args.length == 0) return new IntegerType(token, 0);
+	private static BaseType count(ValueEnv valueEnv, BaseType[] fn_args){
+		if(fn_args.length == 0) return new IntegerType(0);
 		if(fn_args[0] instanceof ContainerType c){
-			return new IntegerType(token, c.count());
+			return new IntegerType(c.count());
 		}
 		throw new TypeMismatchException(
-			ContainerType.class, fn_args[0], token.span()
+			ContainerType.class, fn_args[0]
 		);
 	}
-
-	public static BaseType eq(Env env, Token token, BaseType[] fn_args){
-		return compare_all(
-			"==", token, fn_args,
-			(a, b) -> a.compareTo(b) == 0
-		);
-	}
-
-	public static BaseType neq(Env env, Token token, BaseType[] fn_args){
-		return compare_all(
-			"!=", token, fn_args,
-			(a, b) -> a.compareTo(b) != 0
-		);
-	}
-
-	public static BaseType lt(Env env, Token token, BaseType[] fn_args){
-		return compare_all(
-			"<", token, fn_args,
-			(a, b) -> a.compareTo(b) < 0
-		);
-	}
-
-	public static BaseType gt(Env env, Token token, BaseType[] fn_args){
-		return compare_all(
-			">", token, fn_args,
-			(a, b) -> a.compareTo(b) > 0
-		);
-	}
-
-	public static BaseType lte(Env env, Token token, BaseType[] fn_args){
-		return compare_all(
-			"<=", token, fn_args,
-			(a, b) -> a.compareTo(b) <= 0
-		);
-	}
-
-	public static BaseType gte(Env env, Token token, BaseType[] fn_args){
-		return compare_all(
-			">=", token, fn_args,
-			(a, b) -> a.compareTo(b) >= 0
-		);
-	}
-
-
-	private static BaseType reduce_all(
-		String fn_name,
-		Token token,
-		BaseType[] fn_args,
-		BiFunction<Float, Float, Float> reducer
-	) throws MissingArgumentException, TypeMismatchException{
-		//TODO: in lisp, (- 4) => -4 , (- 4 1) => 3
-		require_args(1, fn_args.length, fn_name, token);
-		Float result = 0.0f;
-		for(int i = 0; i < fn_args.length; i++){
-			final var val = lisp_type_to_float(fn_args[i]);
-			if(i == 0){
-				result = val;
-			}else{
-				result = reducer.apply(val, result);
-			}
-		}
-		return result.intValue() == result
-			? new IntegerType(token, result.intValue())
-			: new FloatType(token, result);
-	}
-
-	private static AtomType<Boolean> compare_all(
-		String fn_name,
-		Token token,
-		BaseType[] fn_args,
-		BiFunction<NumericType, NumericType, Boolean> comparator
-	) throws MissingArgumentException {
-		require_args(2, fn_args.length, fn_name, token);
-		for(int i = 1; i < fn_args.length; i++){
-			if(fn_args[i - 1] instanceof NumericType a
-			&& fn_args[i] instanceof NumericType b){
-				if(!comparator.apply(a, b)) return new FalseType(token);
-			}
-		}
-		return new TrueType(token);
-	}
-
 
 	private static void require_args(
 		int expected,
 		int received,
-		String fn_name,
-		Token token
-	) throws MissingArgumentException{
+		String fn_name
+	) throws ArgumentCountMismatchException{
 		// TODO: this should be part of how functions are defined
 		//       and the way we define core functions should be like user's funcs
 
 		if(received < expected){
-			throw new MissingArgumentException(
-				fn_name, expected, received, token.span()
+			throw new ArgumentCountMismatchException(
+				fn_name, expected, received
 			);
 		}
 	}
 
 
-	private static float lisp_type_to_float(BaseType lisp_type)
-	throws TypeMismatchException{
-		return switch(lisp_type){
-			case NumericType n -> n.toFloat();
-			case ContainerType e when e.isEmpty() -> 0.0f;
-			default -> throw new TypeMismatchException(
-				NumericType.class,
-				lisp_type,
-				lisp_type.token().span()
-			);
-		};
-	}
+
 }

@@ -31,7 +31,7 @@ public enum GrammarRule{
 	public String end(){ return end; }
 	public SpecialForm expands_to(){ return expands_to; }
 	public SpecialFormType to_type(Token token){
-		return new SpecialFormType(token, expands_to);
+		return new SpecialFormType(token.str(), expands_to);
 	}
 
 	// maps for easier and faster matching

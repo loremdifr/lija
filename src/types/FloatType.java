@@ -5,15 +5,14 @@ import tokenization.Token;
 public class FloatType extends AtomType<Float>
 implements NumericType{
 
-	public FloatType(Token token){
-		super(token, Float.parseFloat(token.str()));
+	public FloatType(String string_value){
+		super(Float.parseFloat(string_value));
 	}
 
 	public FloatType(
-		Token token,
 		float value
 	){
-		super(token, value);
+		super(value);
 	}
 
 	@Override

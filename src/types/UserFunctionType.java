@@ -1,33 +1,34 @@
 package types;
 
+import REPL.ValueEnv;
 import grammar.SpecialForm;
-import tokenization.Token;
-//NOTE: this shouldn't be needed, no?
+//NOTE: maybe i can simply tag the FunctionType..?
 
 public class UserFunctionType extends AtomType<ListType>{
 
 	private final ListType params;
-	private final Env env;
+	private final ValueEnv valueEnv;
 
 	public UserFunctionType(
-		Token token,
 		ListType fn_body,
 		ListType params,
-		Env env
+		ValueEnv valueEnv
 	){
-		super(token, fn_body);
+		super(fn_body);
 		this.params = params;
-		this.env = env;
+		this.valueEnv = valueEnv;
 	}
 
 	public ListType fn_body(){
 		return this.value;
 	}
+
 	public ListType params(){
 		return this.params;
 	}
-	public Env env(){
-		return this.env;
+
+	public ValueEnv env(){
+		return this.valueEnv;
 	}
 
 	@Override

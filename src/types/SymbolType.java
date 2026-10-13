@@ -1,12 +1,11 @@
 package types;
 
 import java.util.Objects;
-import tokenization.Token;
 
 public class SymbolType extends AtomType<String>{
 
-	public SymbolType(Token token){
-		super(token, token.str());
+	public SymbolType(String value){
+		super(value);
 	}
 
 	@Override

@@ -22,7 +22,11 @@ final public class Reader{
 	static private final Set<String> digits;
 	static private final Set<String> alphabets;
 
+	static private final Map<Long, SourceSpan> source_map;
+
 	static {
+		source_map = new HashMap<>();
+
 		tokens = new ArrayList<>();
 		token_index = 0;
 
@@ -49,6 +53,10 @@ final public class Reader{
 		throw new UnsupportedOperationException(
 			"this class is static no need to instantiate."
 		);
+	}
+
+	static public SourceSpan get_source_span(BaseType type){
+		return source_map.get(type.id());
 	}
 
 	static public ArrayList<BaseType> parse_string(
@@ -85,11 +93,16 @@ final public class Reader{
 		);
 
 		// no matching rule, read atom
-		if(grammar_rule == null) return read_atom(curr_token);
+		if(grammar_rule == null){
+			final var atom = read_atom(curr_token);
+			source_map.put(atom.id(), curr_token.span());
+			return atom;
+		}
 
 		//matched rule, prepend expansion
 		final var forms = new ArrayList<BaseType>();
 		if(grammar_rule.expands_to() != null){
+			//TODO: not good
 			forms.add(grammar_rule.to_type(curr_token));
 		}
 
@@ -101,8 +114,9 @@ final public class Reader{
 			forms.addAll(read_until(grammar_rule.end()));
 		}
 
-		return new ListType(curr_token, forms);
-
+		final var list = new ListType(forms);
+		source_map.put(list.id(), curr_token.span());
+		return list;
 	}
 
 	static private ArrayList<BaseType> read_until(String expected_str){
@@ -119,11 +133,11 @@ final public class Reader{
 
 		}catch(BraceMismatchException e){
 			throw new BraceMismatchException(
-				expected_str, e.received(), e.span()
+				expected_str, e.received()
 			);
 		}catch(IndexOutOfBoundsException e){
 			throw new BraceMismatchException(
-				expected_str, null, forms.getFirst().token().span()
+				expected_str, null
 			);
 		}
 
@@ -140,32 +154,31 @@ final public class Reader{
 		if(pairing_brace != null){
 			throw new BraceMismatchException(
 				null,
-				token_str,
-				curr_token.span()
+				token_str
 			);
 		}
 
 		// try reserved words
 		final var reserved_word = SpecialForm.from_string(token_str);
 		if(reserved_word != null){
-			 return new SpecialFormType(curr_token, reserved_word);
+			 return new SpecialFormType(token_str, reserved_word);
 		}
 
 		// try operators
 		final var operator = Operator.from_string(token_str);
 		if(operator != null){
-			 return new OperatorType(curr_token, operator);
+			 return new OperatorType(token_str, operator);
 		}
 
 		return switch(token_str){
-			case "nil"   -> new NullType(curr_token);
-			case "true"  -> new TrueType(curr_token);
-			case "false" -> new FalseType(curr_token);
-			case String s when isInteger(s) -> new IntegerType(curr_token);
-			case String s when isFloat(s)   -> new FloatType(curr_token);
-			case String s when isString(s)  -> new StringType(curr_token);
-			case String s when isSymbol(s)  -> new SymbolType(curr_token);
-			default -> throw new InvalidSymbolException(curr_token.span());
+			case "nil"   -> new NullType();
+			case "true"  -> new TrueType();
+			case "false" -> new FalseType();
+			case String s when isInteger(s) -> new IntegerType(token_str);
+			case String s when isFloat(s)   -> new FloatType(token_str);
+			case String s when isString(s)  -> new StringType(token_str);
+			case String s when isSymbol(s)  -> new SymbolType(token_str);
+			default -> throw new InvalidSymbolException();
 		};
 	}
 

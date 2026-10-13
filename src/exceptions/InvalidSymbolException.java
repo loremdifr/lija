@@ -1,14 +1,9 @@
 package exceptions;
 
-import tokenization.SourcePos;
-import tokenization.SourceSpan;
-
 public class InvalidSymbolException extends BaseException{
 
-	public InvalidSymbolException(
-		SourceSpan span
-	){
-		super("This symbol does not exist.", span);
+	public InvalidSymbolException(){
+		super("This symbol does not exist.");
 	}
 
 	@Override

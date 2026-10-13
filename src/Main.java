@@ -1,11 +1,9 @@
+import REPL.ValueEnv;
 import REPL.Evaluator;
 import REPL.Printer;
 import REPL.Reader;
 import exceptions.BaseException;
-import exceptions.ReadFileErrorException;
 import namespaces.Core;
-import tokenization.SourceSpan;
-import types.*;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -14,6 +12,7 @@ import java.util.*;
 
 public class Main{
 
+	//TODO: source lines should be somewhere else, reachable from printer
 	//TODO: should this be a stack since I'm only ever operating at the top?
 	public static List<String> source_lines;
 
@@ -63,12 +62,12 @@ public class Main{
 		}
 	}
 
-	public static void read_eval_print(String in, Env repl_env, int line_offset){
+	public static void read_eval_print(String in, ValueEnv repl_Value_env, int line_offset){
 		try{
 			var ast = Reader.parse_string(in, line_offset);
 			var evaluated_ast = ast.stream().map(
 				lisp_type -> Evaluator.evaluate(
-					lisp_type, repl_env, ast.getFirst().token()
+					lisp_type, repl_Value_env
 			)).toList();
 			final var out = Printer.print_ast(
 				new ArrayList<>(evaluated_ast)
@@ -103,14 +102,14 @@ public class Main{
 
 
 
-	public static Env init_env(){
-		var initial_env = new Env(null);
+	public static ValueEnv init_env(){
+		var initial_env = new ValueEnv(null);
 
 		//core functions
-		var core_namespace = new Core();
-		for(var def : core_namespace.defs().entrySet()){
-			initial_env.defineCoreFunction(def.getKey(), def.getValue());
-		}
+//		var core_namespace = new Core();
+//		for(var def : core_namespace.defs().entrySet()){
+//			initial_env.defineCoreFunction(def.getKey(), def.getValue());
+//		}
 
 		return initial_env;
 	}

@@ -5,12 +5,12 @@ import tokenization.Token;
 public class StringType extends AtomType<String>
 implements ContainerType{
 
-	public StringType(Token token, String str){
-		super(token, str);
+	public StringType(StringType str){
+		super(str.value());
 	}
 
-	public StringType(Token token){
-		this(token, unescape(token_to_str(token)));
+	public StringType(String token_str){
+		super(unescape(token_to_str(token_str)));
 	}
 
 	@Override
@@ -28,8 +28,8 @@ implements ContainerType{
 		return value;
 	}
 
-	private static String token_to_str(Token token){
-		final var str = token.str().trim();
+	private static String token_to_str(String token_str){
+		final var str = token_str.trim();
 		assert(str.charAt(0) == '"');
 		assert(str.charAt(str.length() - 1) == '"');
 		//remove the quotes:

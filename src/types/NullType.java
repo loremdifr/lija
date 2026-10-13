@@ -6,8 +6,8 @@ public class NullType extends AtomType<Void>
 implements NumericType{
 
 
-	public NullType(Token token){
-		super(token, null);
+	public NullType(){
+		super(null);
 	}
 
 	@Override
