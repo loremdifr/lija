@@ -50,7 +50,7 @@ final public class Evaluator{
 			push_stack_frame(ast);
 
 			final var result_or_call = switch(ast){
-				case SymbolType s -> new EvalResult(val_env.get(s));
+				case SymbolType s -> new EvalResult(val_env.get_symbol(s));
 				case ListType l -> eval_list(l, val_env);
 				default -> new EvalResult(ast);
 			};
@@ -243,7 +243,7 @@ final public class Evaluator{
 				//TODO: throw when trying to override an already defined symbol!
 				//TODO: throw when b does not exist, which happens with odd number of args
 				if(a instanceof final SymbolType symbol){
-					val_env.defineSymbol(symbol, evaluate(b, val_env));
+					val_env.define_symbol(symbol, evaluate(b, val_env));
 				}else{
 					throw new SyntaxErrorException(
 						"This argument should be a Symbol."

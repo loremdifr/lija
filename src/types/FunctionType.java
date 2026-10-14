@@ -4,32 +4,33 @@ import REPL.ValueEnv;
 import exceptions.ArgumentCountMismatchException;
 import exceptions.ArgumentMismatchException;
 import exceptions.BaseException;
-import grammar.SpecialForm;
 
 import java.util.ArrayList;
-import java.util.List;
 
 public class FunctionType extends AtomType<LambdaFunction>{
 
-	//TODO: move this out
-
-	//TODO: support variadics?
-	private final List<FunctionParam> params;
-
+	private final FunctionSignature signature;
 
 	public FunctionType(
 		LambdaFunction value,
-		List<FunctionParam> params
+		FunctionSignature signature
 	){
 		super(value);
-		this.params = params;
+		this.signature = signature;
 	}
 
-	public FunctionType(
-		LambdaFunction value
-	){
-		this(value, new ArrayList<>());
+	public FunctionType(LambdaFunction value){
+		this(
+			value,
+			new FunctionSignature(
+				new ArrayList<>(),
+				NullType.class,
+				NullType.class
+			)
+		);
 	}
+
+	public FunctionSignature signature(){ return signature; }
 
 
 	public BaseType apply(ValueEnv valueEnv, BaseType... args)
@@ -40,12 +41,17 @@ public class FunctionType extends AtomType<LambdaFunction>{
 
 	@Override
 	public String toString(){
-		return SpecialForm.FUNCTION.toString();
+		return signature.toString();
 	}
 
 	private void check_params(BaseType... args)
 	throws ArgumentCountMismatchException, ArgumentMismatchException{
-		if(args.length != params.size()){
+		final var params = signature.param_types();
+		final var is_variadic = signature.is_variadic();
+		final var variadic_type = signature.variadic_type();
+
+		//when it isnt variadic this makes checking much faster
+		if(!is_variadic && args.length != params.size()){
 			throw new ArgumentCountMismatchException(
 				"anonymous function",
 				params.size(),
@@ -53,10 +59,11 @@ public class FunctionType extends AtomType<LambdaFunction>{
 			);
 		}
 
-		for(var i = 0; i < args.length; i++){
-			@SuppressWarnings("unchecked")
-			final var received = (Class<BaseType>) args[i].getClass();
+		//check that all expected params are there
+		for(var i = 0; i < params.size(); i++){
 			final var expected = params.get(i).type();
+			final var received = args[i].getClass();
+
 			if(!received.equals(expected)){
 				throw new ArgumentMismatchException(
 					"anonymous function",
@@ -66,18 +73,23 @@ public class FunctionType extends AtomType<LambdaFunction>{
 				);
 			}
 		}
-	}
 
-	public String signature(String bound_symbol){
-		//TODO: type signature conflict with lambdas?
-		final var formatted_params = "x:int"; //TODO:
-		final var return_type = "void"; //TODO:
-		return "%s(%s):%s".formatted(
-			bound_symbol == null ? "<lambda:%d>".formatted(id()) : bound_symbol,
-			formatted_params,
-			return_type
-		);
+		//check the type of the variadics, if it's not any!
+		//TODO: we need the actual AnyType here
+		if(is_variadic && !variadic_type.equals(BaseType.class)){
+			for(var i = params.size(); i < args.length; i++){
+				final var arg_type = args[0].getClass();
+				if(!arg_type.equals(variadic_type)){
+					throw new ArgumentMismatchException(
+						"anonymous function",
+						i,
+						variadic_type,
+						arg_type
+					);
+				}
+			}
+		}
+
 	}
 
 }
-

@@ -2,7 +2,6 @@ package REPL;
 
 import exceptions.InvalidSymbolException;
 import exceptions.SyntaxErrorException;
-import tokenization.*;
 import types.*;
 
 import java.util.HashMap;
@@ -10,14 +9,12 @@ import java.util.HashMap;
 public class ValueEnv{
 
 	final private HashMap<String, BaseType> defs;
-//	final private HashMap<SymbolType, SourceSpan> defs_sources;
 	final private ValueEnv outer;
 
 	public ValueEnv(ValueEnv outer){
 		super();
 		this.outer = outer;
 		this.defs = new HashMap<>();
-//		this.defs_sources = new HashMap<>();
 	}
 
 	public ValueEnv(
@@ -27,13 +24,12 @@ public class ValueEnv{
 	) throws SyntaxErrorException, IndexOutOfBoundsException{
 		this(outer);
 
-		//TODO: remove this
 		// bind the params to args
 		for(int i = 0; i < params.size(); i++){
 			final var param = params.get(i);
 			final var value = args.get(i); // TODO: throw?
 			if(param instanceof SymbolType symbol){
-				defineSymbol(symbol, value);
+				define_symbol(symbol, value);
 			}else{
 				//TODO: better named exception
 				throw new SyntaxErrorException(
@@ -43,42 +39,46 @@ public class ValueEnv{
 		}
 	}
 
-	public void defineSymbol(
+	public void define_symbol(
 		SymbolType symbol,
 		BaseType value
 	){
 		if(value instanceof FunctionType function_type){
 			this.defs.put(
-				function_type.signature(symbol.value()),
+				symbol.value() + function_type.signature(),
 				value
 			);
 		}else{
 			this.defs.put(symbol.value(), value);
 		}
 
-//		this.defs_sources.put(
-//			symbol,
-//			Reader.get_source_span(symbol)
-//		);
 	}
 
-	public BaseType get(
-		SymbolType key
+	//TODO: this wont match any function!
+	public BaseType get_symbol(
+		String key
 	) throws InvalidSymbolException{
 		var curr_env = this;
 		while(curr_env != null){
-			var val = curr_env.defs.get(key.value());
+			var val = curr_env.defs.get(key);
 			if(val != null) return val;
 			curr_env = curr_env.outer;
 		}
 		throw new InvalidSymbolException();
 	}
-//
-//	public SourceSpan get_source_span(
-//		SymbolType key
-//	) throws InvalidSymbolException{
-//		return defs_sources.get(key);
-//	}
 
+	public BaseType get_symbol(
+		SymbolType key
+	) throws InvalidSymbolException{
+		return get_symbol(key.value());
+	}
 
+	public BaseType get_function(
+		SymbolType key,
+		FunctionSignature signature
+	) throws InvalidSymbolException{
+		return get_symbol(
+			key.value() + signature.toString()
+		);
+	}
 }

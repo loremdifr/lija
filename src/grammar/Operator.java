@@ -3,49 +3,44 @@ package grammar;
 import REPL.ValueEnv;
 import exceptions.ArgumentCountMismatchException;
 import exceptions.TypeMismatchException;
-import tokenization.Token;
 import types.*;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.function.BiFunction;
 
 
 public enum Operator{
 
-	ADD("+", "add", Operator::add, new ArrayList<>()),
-	SUBTRACT("-", "sub", Operator::sub, new ArrayList<>()),
-	MULTIPLY("*", "mul", Operator::mul, new ArrayList<>()),
-	DIVIDE("/", "div", Operator::div, new ArrayList<>()),
-	MODULO("%", "mod", Operator::mod, new ArrayList<>()),
-	IS_EQUAL("==", "eq", Operator::eq, new ArrayList<>()),
-	IS_NOT_EQUAL("!=", "neq", Operator::neq, new ArrayList<>()),
-	IS_LESS("<", "lt", Operator::lt, new ArrayList<>()),
-	IS_LESS_OR_EQUAL("<=", "lte", Operator::lte, new ArrayList<>()),
-	IS_GREATER(">", "gt", Operator::gt, new ArrayList<>()),
-	IS_GREATER_OR_EQUAL(">=", "gte", Operator::gte, new ArrayList<>()),
-	AND("&&", "and", Operator::and, new ArrayList<>()),
-	OR("||", "or", Operator::or, new ArrayList<>()),
-	NOT("!", "not", Operator::not, new ArrayList<>()),
+	ADD("+", "add", Operator::add),
+	SUBTRACT("-", "sub", Operator::sub),
+	MULTIPLY("*", "mul", Operator::mul),
+	DIVIDE("/", "div", Operator::div),
+	MODULO("%", "mod", Operator::mod),
+	IS_EQUAL("==", "eq", Operator::eq),
+	IS_NOT_EQUAL("!=", "neq", Operator::neq),
+	IS_LESS("<", "lt", Operator::lt),
+	IS_LESS_OR_EQUAL("<=", "lte", Operator::lte),
+	IS_GREATER(">", "gt", Operator::gt),
+	IS_GREATER_OR_EQUAL(">=", "gte", Operator::gte),
+	AND("&&", "and", Operator::and),
+	OR("||", "or", Operator::or),
+	NOT("!", "not", Operator::not),
 	;
 
 	private final String symbol;
 	private final String expands_to;
 	private final LambdaFunction function;
-	private final List<FunctionParam> params;
 
 	Operator(
 		String symbol,
 		String expands_to,
-		LambdaFunction function,
-		List<FunctionParam> params
+		LambdaFunction function
 	){
 		this.symbol = symbol;
 		this.expands_to = expands_to;
 		this.function = function;
-		this.params = params;
 	}
 
 	public String symbol(){ return this.symbol; }
@@ -66,7 +61,13 @@ public enum Operator{
 			//TODO: dynamic dispatch
 			to_function_type.put(operator, new FunctionType(
 				operator.function,
-				operator.params
+
+				//TODO: variadic args for now, specialize later?
+				new FunctionSignature(
+					new ArrayList<>(),
+					BaseType.class,
+					BaseType.class
+				)
 
 			));
 		}
@@ -190,6 +191,7 @@ public enum Operator{
 	}
 
 	//TODO: this should not be here!
+	//TODO: actually use type promotion
 	private static float lisp_type_to_float(BaseType lisp_type)
 	throws TypeMismatchException{
 		return switch(lisp_type){
