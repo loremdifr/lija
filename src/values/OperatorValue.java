@@ -17,8 +17,4 @@ public record OperatorValue(
 		);
 	}
 
-	@Override
-	public String toString(){
-		return value().symbol();
-	}
 }

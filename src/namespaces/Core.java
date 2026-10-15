@@ -116,16 +116,16 @@ public class Core extends BaseNamespace{
 
 	private static Value print_source(ValueEnv valueEnv, Value[] fn_args){
 		require_args(1, fn_args.length, "print_source");
-		System.out.println(fn_args[0].toSource());
+		System.out.println(Value.to_source(fn_args[0]));
 		return new NullValue();
 	}
 
 	private static Value to_source_str(ValueEnv valueEnv, Value[] fn_args){
 		require_args(1, fn_args.length, "to_source_str");
-		return new StringValue(fn_args[0].toSource());
+		return new StringValue(
+			Value.to_source(fn_args[0])
+		);
 	}
-
-
 
 
 	private static Value for_loop(ValueEnv valueEnv, Value[] fn_args){
@@ -142,7 +142,7 @@ public class Core extends BaseNamespace{
 
 	private static Value print(ValueEnv valueEnv, Value[] fn_args){
 		require_args(1, fn_args.length, "print");
-		System.out.print(fn_args[0].toPrint());
+		System.out.print(Value.to_print(fn_args[0]));
 		return new NullValue();
 	}
 
@@ -150,7 +150,7 @@ public class Core extends BaseNamespace{
 		require_args(1, fn_args.length, "println");
 		var out = new StringBuilder();
 		for(var arg : fn_args){
-			out.append(arg.toPrint());
+			out.append(Value.to_print(arg));
 		}
 		System.out.println(out);
 		return new NullValue();

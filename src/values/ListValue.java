@@ -50,15 +50,6 @@ public record ListValue(
 		return map;
 	}
 
-	@Override
-	public String toString(){
-		var strings = new ArrayList<String>();
-		for(Value lisp_type : values){
-			strings.add(lisp_type.toString());
-		}
-		return "(" + String.join(" ", strings) + ")";
-	}
-
 	public ListValue map(Function<Value, Value> fn){
 		return new ListValue(
 			values.stream().map(fn).toList()

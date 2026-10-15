@@ -11,20 +11,7 @@ public record StringValue(
 		this(ID.next(), unescape(token_to_str(value)));
 	}
 
-	@Override
-	public String toString(){
-		return escape(value);
-	}
-
-	public String toSource(){
-		return '"' + escape(value) + '"';
-	}
-
-	public String toPrint(){
-		return value;
-	}
-
-	private static String token_to_str(String token_str){
+	public static String token_to_str(String token_str){
 		final var str = token_str.trim();
 		assert(str.charAt(0) == '"');
 		assert(str.charAt(str.length() - 1) == '"');
@@ -32,7 +19,7 @@ public record StringValue(
 		return str.substring(1, str.length() - 1);
 	}
 
-	private static String unescape(String str){
+	public static String unescape(String str){
 		var unescaped = new StringBuilder(str.length());
 		for(int i = 0; i < str.length(); i++){
 			final var curr_char = str.charAt(i);
@@ -68,7 +55,7 @@ public record StringValue(
 		return unescaped.toString();
 	}
 
-	private static String escape(String str){
+	public static String escape(String str){
 		var escaped = new StringBuilder(str.length() + 2);
 		for(int i = 0; i < str.length(); i++){
 			switch(str.charAt(i)){

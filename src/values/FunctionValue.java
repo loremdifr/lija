@@ -50,11 +50,6 @@ public record FunctionValue(
 		return value.call(valueEnv, args);
 	}
 
-	@Override
-	public String toString(){
-		return signature.toString();
-	}
-
 	private void check_params(Value... args)
 	throws ArgumentCountMismatchException, ArgumentMismatchException{
 		final var params = signature.param_types();

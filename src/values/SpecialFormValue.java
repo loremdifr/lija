@@ -14,8 +14,4 @@ public record SpecialFormValue(
 		assert(value_string.equals(value.getExpectedToken()));
 	}
 
-	@Override
-	public String toString(){
-		return value().getExpectedToken();
-	}
 }

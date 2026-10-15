@@ -15,10 +15,10 @@ final public class Printer{
 		);
 	}
 
-	static public String print_ast(ArrayList<Value> lisp_type_list){
+	static public String print_ast(ArrayList<Value> values){
 		var str_builder = new StringBuilder();
-		for(Value lisp_type : lisp_type_list){
-			str_builder.append(lisp_type.toString());
+		for(Value value : values){
+			str_builder.append(Value.to_string(value));
 		}
 		return str_builder.toString();
 	}
