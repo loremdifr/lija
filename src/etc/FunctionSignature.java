@@ -1,11 +1,13 @@
-package types;
+package etc;
+
+import values.Value;
 
 import java.util.List;
 
 public record FunctionSignature(
 	List<FunctionParam> param_types,
-	Class<? extends BaseType> return_type,
-	Class<? extends BaseType> variadic_type
+	Class<? extends Value> return_type,
+	Class<? extends Value> variadic_type
 ){
 
 	public boolean is_variadic(){

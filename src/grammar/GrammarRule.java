@@ -1,7 +1,7 @@
 package grammar;
 
 import tokenization.Token;
-import types.SpecialFormType;
+import values.SpecialFormValue;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -30,8 +30,8 @@ public enum GrammarRule{
 	public String start(){ return start; }
 	public String end(){ return end; }
 	public SpecialForm expands_to(){ return expands_to; }
-	public SpecialFormType to_type(Token token){
-		return new SpecialFormType(token.str(), expands_to);
+	public SpecialFormValue to_type(Token token){
+		return new SpecialFormValue(token.str(), expands_to);
 	}
 
 	// maps for easier and faster matching

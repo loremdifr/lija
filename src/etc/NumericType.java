@@ -1,4 +1,4 @@
-package types;
+package etc;
 
 public interface NumericType extends ComparableType{
 	Float toFloat();

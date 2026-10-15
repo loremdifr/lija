@@ -1,14 +1,16 @@
 package REPL;
 
+import etc.FunctionSignature;
 import exceptions.InvalidSymbolException;
 import exceptions.SyntaxErrorException;
-import types.*;
+import values.Value.*;
+import values.*;
 
 import java.util.HashMap;
 
 public class ValueEnv{
 
-	final private HashMap<String, BaseType> defs;
+	final private HashMap<String, Value> defs;
 	final private ValueEnv outer;
 
 	public ValueEnv(ValueEnv outer){
@@ -19,8 +21,8 @@ public class ValueEnv{
 
 	public ValueEnv(
 		ValueEnv outer,
-		ListType params,
-		ListType args
+		ListValue params,
+		ListValue args
 	) throws SyntaxErrorException, IndexOutOfBoundsException{
 		this(outer);
 
@@ -28,7 +30,7 @@ public class ValueEnv{
 		for(int i = 0; i < params.size(); i++){
 			final var param = params.get(i);
 			final var value = args.get(i); // TODO: throw?
-			if(param instanceof SymbolType symbol){
+			if(param instanceof SymbolValue symbol){
 				define_symbol(symbol, value);
 			}else{
 				//TODO: better named exception
@@ -40,10 +42,10 @@ public class ValueEnv{
 	}
 
 	public void define_symbol(
-		SymbolType symbol,
-		BaseType value
+		SymbolValue symbol,
+		Value value
 	){
-		if(value instanceof FunctionType function_type){
+		if(value instanceof FunctionValue function_type){
 			this.defs.put(
 				symbol.value() + function_type.signature(),
 				value
@@ -55,7 +57,7 @@ public class ValueEnv{
 	}
 
 	//TODO: this wont match any function!
-	public BaseType get_symbol(
+	public Value get_symbol(
 		String key
 	) throws InvalidSymbolException{
 		var curr_env = this;
@@ -67,14 +69,14 @@ public class ValueEnv{
 		throw new InvalidSymbolException();
 	}
 
-	public BaseType get_symbol(
-		SymbolType key
+	public Value get_symbol(
+		SymbolValue key
 	) throws InvalidSymbolException{
 		return get_symbol(key.value());
 	}
 
-	public BaseType get_function(
-		SymbolType key,
+	public Value get_function(
+		SymbolValue key,
 		FunctionSignature signature
 	) throws InvalidSymbolException{
 		return get_symbol(

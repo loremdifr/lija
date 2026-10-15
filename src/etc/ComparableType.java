@@ -1,4 +1,4 @@
-package types;
+package etc;
 
 public interface ComparableType extends Comparable<ComparableType>{
 

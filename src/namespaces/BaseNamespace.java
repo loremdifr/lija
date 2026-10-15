@@ -1,6 +1,6 @@
 package namespaces;
 
-import types.LambdaFunction;
+import etc.LambdaFunction;
 
 import java.util.HashMap;
 import java.util.Map;

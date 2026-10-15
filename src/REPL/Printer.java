@@ -1,7 +1,8 @@
 package REPL;
 
 import exceptions.BaseException;
-import types.*;
+import values.*;
+import values.Value.*;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -14,9 +15,9 @@ final public class Printer{
 		);
 	}
 
-	static public String print_ast(ArrayList<BaseType> lisp_type_list){
+	static public String print_ast(ArrayList<Value> lisp_type_list){
 		var str_builder = new StringBuilder();
-		for(BaseType lisp_type : lisp_type_list){
+		for(Value lisp_type : lisp_type_list){
 			str_builder.append(lisp_type.toString());
 		}
 		return str_builder.toString();

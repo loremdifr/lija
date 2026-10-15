@@ -1,5 +1,6 @@
 package REPL;
 
+import etc.ID;
 import exceptions.BraceMismatchException;
 import exceptions.InvalidSymbolException;
 import exceptions.SyntaxErrorException;
@@ -7,7 +8,9 @@ import grammar.GrammarRule;
 import grammar.Operator;
 import grammar.SpecialForm;
 import tokenization.*;
-import types.*;
+import values.*;
+import values.Value.*;
+import values.StringValue;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -55,22 +58,22 @@ final public class Reader{
 		);
 	}
 
-	static public SourceSpan get_source_span(BaseType type){
-		return source_map.get(type.id());
+	static public SourceSpan get_source_span(Value val){
+		return source_map.get(val.id());
 	}
 
-	static public ArrayList<BaseType> parse_string(
+	static public ArrayList<Value> parse_string(
 		String str, int token_line_offset
 	) throws SyntaxErrorException {
 		token_index = 0;
 		tokens      = new Lexer(str, token_line_offset).tokenize();
 
 		//parse tokens
-		final var types_list = new ArrayList<BaseType>();
+		final var values_list = new ArrayList<Value>();
 		while(token_index < tokens.size()){
-			types_list.add(read_form());
+			values_list.add(read_form());
 		}
-		return types_list;
+		return values_list;
 	}
 
 	static private Token next()
@@ -83,7 +86,7 @@ final public class Reader{
 		return tokens.get(token_index);
 	}
 
-	static private BaseType read_form()
+	static private Value read_form()
 	throws SyntaxErrorException{
 		final var curr_token = next();
 
@@ -100,7 +103,7 @@ final public class Reader{
 		}
 
 		//matched rule, prepend expansion
-		final var forms = new ArrayList<BaseType>();
+		final var forms = new ArrayList<Value>();
 		if(grammar_rule.expands_to() != null){
 			//TODO: not good
 			forms.add(grammar_rule.to_type(curr_token));
@@ -114,13 +117,13 @@ final public class Reader{
 			forms.addAll(read_until(grammar_rule.end()));
 		}
 
-		final var list = new ListType(forms);
+		final var list = new ListValue(ID.next(), forms);
 		source_map.put(list.id(), curr_token.span());
 		return list;
 	}
 
-	static private ArrayList<BaseType> read_until(String expected_str){
-	 	final var forms = new ArrayList<BaseType>();
+	static private ArrayList<Value> read_until(String expected_str){
+	 	final var forms = new ArrayList<Value>();
 
 		try{
 			while(true){
@@ -145,7 +148,7 @@ final public class Reader{
 	}
 
 
-	static private BaseType read_atom(Token curr_token)
+	static private Value read_atom(Token curr_token)
 	throws BraceMismatchException{
 		final var token_str = curr_token.str();
 
@@ -161,23 +164,23 @@ final public class Reader{
 		// try reserved words
 		final var reserved_word = SpecialForm.from_string(token_str);
 		if(reserved_word != null){
-			 return new SpecialFormType(token_str, reserved_word);
+			 return new SpecialFormValue(token_str, reserved_word);
 		}
 
 		// try operators
 		final var operator = Operator.from_string(token_str);
 		if(operator != null){
-			 return new OperatorType(token_str, operator);
+			 return new OperatorValue(token_str, operator);
 		}
 
 		return switch(token_str){
-			case "nil"   -> new NullType();
-			case "true"  -> new TrueType();
-			case "false" -> new FalseType();
-			case String s when isInteger(s) -> new IntegerType(token_str);
-			case String s when isFloat(s)   -> new FloatType(token_str);
-			case String s when isString(s)  -> new StringType(token_str);
-			case String s when isSymbol(s)  -> new SymbolType(token_str);
+			case "nil"   -> new NullValue();
+			case "true"  -> new BoolValue(true);
+			case "false" -> new BoolValue(false);
+			case String s when isInteger(s) -> new IntValue(token_str);
+			case String s when isFloat(s)   -> new FloatValue(token_str);
+			case String s when isString(s)  -> new StringValue(token_str);
+			case String s when isSymbol(s)  -> new SymbolValue(token_str);
 			default -> throw new InvalidSymbolException();
 		};
 	}

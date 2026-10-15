@@ -3,10 +3,13 @@ package namespaces;
 import REPL.ValueEnv;
 import REPL.Evaluator;
 import REPL.Reader;
+import etc.ContainerType;
+import etc.NumericType;
 import exceptions.ArgumentCountMismatchException;
 import exceptions.ReadFileErrorException;
 import exceptions.TypeMismatchException;
-import types.*;
+import values.*;
+import values.Value.*;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -63,132 +66,132 @@ public class Core extends BaseNamespace{
 
 	}
 
-	private static BaseType run(ValueEnv valueEnv, BaseType[] fn_args){
+	private static Value run(ValueEnv valueEnv, Value[] fn_args){
 		require_args(1, fn_args.length, "run");
 		final var file_content = str_from_file(valueEnv, fn_args);
 		//TODO: how do put the file_content inside the actually running program?
-		final var parsed_ast = str_parse(valueEnv, new BaseType[]{file_content});
-		return eval(valueEnv, new BaseType[]{parsed_ast});
+		final var parsed_ast = str_parse(valueEnv, new Value[]{file_content});
+		return eval(valueEnv, new Value[]{parsed_ast});
 	}
 
 
-	private static BaseType eval(ValueEnv valueEnv, BaseType[] fn_args){
+	private static Value eval(ValueEnv valueEnv, Value[] fn_args){
 		require_args(1, fn_args.length, "eval");
 		final var first_arg = fn_args[0];
 		return Evaluator.evaluate(first_arg, valueEnv);
 	}
 
-	private static BaseType str_parse(ValueEnv valueEnv, BaseType[] fn_args){
+	private static Value str_parse(ValueEnv valueEnv, Value[] fn_args){
 		require_args(1, fn_args.length, "str.parse");
 		final var first_arg = fn_args[0];
-		if(first_arg instanceof StringType str){
+		if(first_arg instanceof StringValue str){
 			//unpack string
 			final var parsed_ast = Reader.parse_string(
 				str.value(), 0
 			);
 			//it's possible the string is empty or only full of comments:
 			return parsed_ast.isEmpty()
-				? new NullType()
-				: new ListType(parsed_ast);
+				? new NullValue()
+				: new ListValue(parsed_ast);
 
 		}
 		return first_arg;
 	}
 
-	private static BaseType str_from_file(ValueEnv valueEnv, BaseType[] fn_args){
+	private static Value str_from_file(ValueEnv valueEnv, Value[] fn_args){
 		require_args(1, fn_args.length, "str.from_file");
 		final var first_arg = fn_args[0];
-		if(first_arg instanceof StringType str){
+		if(first_arg instanceof StringValue str){
 			try{
 				final var file_path    = Path.of(str.value());
 				final var file_content = Files.readString(file_path);
-				return new StringType(file_content);
+				return new StringValue(file_content);
 			}catch(IOException e){
 				throw new ReadFileErrorException(e);
 			}
 		}
-		throw new TypeMismatchException(StringType.class, first_arg);
+		throw new TypeMismatchException(StringValue.class, first_arg);
 
 	}
 
-	private static BaseType print_source(ValueEnv valueEnv, BaseType[] fn_args){
+	private static Value print_source(ValueEnv valueEnv, Value[] fn_args){
 		require_args(1, fn_args.length, "print_source");
 		System.out.println(fn_args[0].toSource());
-		return new NullType();
+		return new NullValue();
 	}
 
-	private static BaseType to_source_str(ValueEnv valueEnv, BaseType[] fn_args){
+	private static Value to_source_str(ValueEnv valueEnv, Value[] fn_args){
 		require_args(1, fn_args.length, "to_source_str");
-		return new StringType(fn_args[0].toSource());
+		return new StringValue(fn_args[0].toSource());
 	}
 
 
 
 
-	private static BaseType for_loop(ValueEnv valueEnv, BaseType[] fn_args){
+	private static Value for_loop(ValueEnv valueEnv, Value[] fn_args){
 		require_args(4, fn_args.length, "for");
 		//TODO:
-		return new NullType();
+		return new NullValue();
 	}
 
-	private static BaseType while_loop(ValueEnv valueEnv, BaseType[] fn_args){
+	private static Value while_loop(ValueEnv valueEnv, Value[] fn_args){
 		require_args(2, fn_args.length, "while");
 		//TODO:
-		return new NullType();
+		return new NullValue();
 	}
 
-	private static BaseType print(ValueEnv valueEnv, BaseType[] fn_args){
+	private static Value print(ValueEnv valueEnv, Value[] fn_args){
 		require_args(1, fn_args.length, "print");
 		System.out.print(fn_args[0].toPrint());
-		return new NullType();
+		return new NullValue();
 	}
 
-	private static BaseType println(ValueEnv valueEnv, BaseType[] fn_args){
+	private static Value println(ValueEnv valueEnv, Value[] fn_args){
 		require_args(1, fn_args.length, "println");
 		var out = new StringBuilder();
 		for(var arg : fn_args){
 			out.append(arg.toPrint());
 		}
 		System.out.println(out);
-		return new NullType();
+		return new NullValue();
 	}
 
-	private static BaseType printf(ValueEnv valueEnv, BaseType[] fn_args){
+	private static Value printf(ValueEnv valueEnv, Value[] fn_args){
 		require_args(2, fn_args.length, "printf");
 		//str.fmt "string ${test} interpolation"
 		//TODO:
-		return new NullType();
+		return new NullValue();
 	}
 
-	private static BaseType list(ValueEnv valueEnv, BaseType[] fn_args){
-		return new ListType(fn_args);
+	private static Value list(ValueEnv valueEnv, Value[] fn_args){
+		return new ListValue(fn_args);
 	}
 
-	private static BaseType is_string(ValueEnv valueEnv, BaseType[] fn_args){
-		return is_type(StringType.class, fn_args);
+	private static Value is_string(ValueEnv valueEnv, Value[] fn_args){
+		return is_type(StringValue.class, fn_args);
 	}
 
-	private static BaseType is_list(ValueEnv valueEnv, BaseType[] fn_args){
-		return is_type(ListType.class, fn_args);
+	private static Value is_list(ValueEnv valueEnv, Value[] fn_args){
+		return is_type(ListValue.class, fn_args);
 	}
 
-	private static AtomType<Boolean> is_type(Class<?> expected, BaseType[] fn_args){
-		if(fn_args.length == 0)             return new FalseType();
-		if(expected.isInstance(fn_args[0])) return new TrueType();
-		return new FalseType();
+	private static BoolValue is_type(Class<?> expected, Value[] fn_args){
+		if(fn_args.length == 0)             return new BoolValue(false);
+		if(expected.isInstance(fn_args[0])) return new BoolValue(true);
+		return new BoolValue(false);
 	}
 
-	private static BaseType is_empty(ValueEnv valueEnv, BaseType[] fn_args){
-		if(fn_args.length == 0) return new TrueType();
+	private static Value is_empty(ValueEnv valueEnv, Value[] fn_args){
+		if(fn_args.length == 0) return new BoolValue(true);
 
 		return switch(fn_args[0]){
-			case ListType l -> l.isEmpty()
-					? new TrueType()
-					: new FalseType();
+			case ListValue l -> l.isEmpty()
+					? new BoolValue(true)
+					: new BoolValue(false);
 
-			case NumericType n -> n.toInteger() == 0
-					? new TrueType()
-					: new FalseType();
+//			case NumericType n -> n.toInteger() == 0
+//					? new BoolValue(true)
+//					: new BoolValue(false);
 
 			default -> throw new TypeMismatchException(
 				ContainerType.class, fn_args[0]
@@ -196,11 +199,11 @@ public class Core extends BaseNamespace{
 		};
 	}
 
-	private static BaseType count(ValueEnv valueEnv, BaseType[] fn_args){
-		if(fn_args.length == 0) return new IntegerType(0);
-		if(fn_args[0] instanceof ContainerType c){
-			return new IntegerType(c.count());
-		}
+	private static Value count(ValueEnv valueEnv, Value[] fn_args){
+		if(fn_args.length == 0) return new IntValue(0);
+//		if(fn_args[0] instanceof ContainerType c){
+//			return new IntValue(c.count());
+//		}
 		throw new TypeMismatchException(
 			ContainerType.class, fn_args[0]
 		);

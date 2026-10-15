@@ -1,16 +1,15 @@
 package exceptions;
 
-import tokenization.SourceSpan;
-import types.BaseType;
+import values.Value;
 
 public class TypeMismatchException extends BaseException{
 
 	final private Class<?> expected_type;
-	final private BaseType received;
+	final private Value received;
 
 	public TypeMismatchException(
 		Class<?> expected_type,
-		BaseType received
+		Value received
 	){
 		super(
 			"Expected '%s' type here, got '%s' instead. (%s)".formatted(
@@ -28,7 +27,7 @@ public class TypeMismatchException extends BaseException{
 		this(e.expected_type(), e.received());
 	}
 
-	public BaseType received(){
+	public Value received(){
 		return received;
 	}
 
