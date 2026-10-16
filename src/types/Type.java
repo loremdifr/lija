@@ -12,7 +12,7 @@ sealed public interface Type permits
 	Type.ProductType
 {
 	enum Primitive implements Type {
-		INT, FLOAT, CHAR, STRING, SYMBOL, BOOL, VOID
+		ANY, INT, FLOAT, CHAR, STRING, SYMBOL, BOOL, VOID
 	}
 
 	record FunctionType() implements Type {}

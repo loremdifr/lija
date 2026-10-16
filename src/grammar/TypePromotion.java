@@ -75,14 +75,6 @@ public enum TypePromotion{
 		return true;
 	}
 
-	//TODO: always check with promotes_to first?
-	static public Type common_type(Type a, Type b)
-	throws IllegalArgumentException {
-		if(a.equals(b)) return a;
-		if(promotes_to(a, b)) return b;
-		if(promotes_to(b, a)) return a;
-		throw new IllegalArgumentException("NO COMMON TYPE EXISTS!");
-	}
 
 	//TODO: remove this and use actually type promotion
 	//TODO: this should be based on type not on value!

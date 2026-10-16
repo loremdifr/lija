@@ -18,7 +18,7 @@ final public class Evaluator{
 	// closest thing to a union i could find..
 	private sealed interface ResultOrCall permits EvalResult, EvalCall{}
 	private record EvalResult(Value value) implements ResultOrCall{}
-	private record EvalCall(Value ast, Env val_env) implements ResultOrCall{}
+	private record EvalCall(Value ast, Env env) implements ResultOrCall{}
 
 	// fields
 	static private final Deque<SourceSpan> stack_trace;
@@ -42,17 +42,15 @@ final public class Evaluator{
 		return stack_trace;
 	}
 
-	static public Value evaluate(
-		Value ast,
-		Env val_env
-	) throws BaseException {
+	static public Value evaluate(Value ast, Env env)
+	throws BaseException {
 
 		while(true){
 			push_stack_frame(ast);
 
 			final var result_or_call = switch(ast){
-				case SymbolValue s -> new EvalResult(val_env.get_symbol(s));
-				case ListValue l -> eval_list(l, val_env);
+				case SymbolValue s -> new EvalResult(env.get_symbol(s));
+				case ListValue l -> eval_list(l, env);
 				default -> new EvalResult(ast);
 			};
 
@@ -63,7 +61,7 @@ final public class Evaluator{
 					return eval_result.value();
 				}
 				case final EvalCall eval_call -> {
-					val_env = eval_call.val_env;
+					env = eval_call.env;
 					ast = eval_call.ast;
 				}
 			}
@@ -77,12 +75,12 @@ final public class Evaluator{
 
 	}
 
-	static private ResultOrCall eval_list(ListValue list, final Env val_env){
+	static private ResultOrCall eval_list(ListValue list, final Env env){
 		if(list.isEmpty()) return new EvalResult(list);
 
 		// check if the first element is a special form
 		if(list.getFirst() instanceof SpecialFormValue w){
-			return eval_reserved_word(w, list.exceptTheFirstOne(), val_env);
+			return eval_reserved_word(w, list.exceptTheFirstOne(), env);
 		}
 
 		// NOTE: this is used to know the original symbol the function
@@ -90,7 +88,7 @@ final public class Evaluator{
 		final var first_before_eval = list.getFirst();
 
 		// for all other lists, we evaluate all members
-		list = list.map(l_type -> evaluate(l_type, val_env));
+		list = list.map(l_type -> evaluate(l_type, env));
 
 		// NOTE: For function invokation, we want the token for where the
 		//       function was used, not defined
@@ -108,7 +106,7 @@ final public class Evaluator{
 		if(evaled_first_el instanceof FunctionValue fn_type){
 			try{
 				final var fn_result = fn_type.apply(
-					val_env,
+					env,
 					list.exceptTheFirstOne().toArray()
 				);
 				return new EvalResult(fn_result);
@@ -142,30 +140,30 @@ final public class Evaluator{
 	static private ResultOrCall eval_reserved_word(
 		final SpecialFormValue reserved_word,
 		final ListValue params,
-		final Env val_env
+		final Env env
 	){
 		// when it's a list, check if the first item is a reserved word
 		return switch(reserved_word.value()){
 		 	case SpecialForm.VAR -> {
-				defineSymbols(val_env, params);
+				defineSymbols(env, params);
 				yield new EvalResult(new BoolValue(true));
 			}
 
-			case SpecialForm.SCOPE -> make_scope(params, val_env);
+			case SpecialForm.SCOPE -> make_scope(params, env);
 
 			case SpecialForm.LAMBDA_FUNCTION -> new EvalResult(
-				make_user_function(reserved_word, params, val_env)
+				make_user_function(reserved_word, params, env)
 			);
 			case SpecialForm.FUNCTION -> {
 				//TODO: how to make this more strict?
 				final var lambda = make_user_function(
-					reserved_word, params.exceptTheFirstOne(), val_env
+					reserved_word, params.exceptTheFirstOne(), env
 				);
 				final Value[] symbol_def = {params.getFirst(), lambda};
-				defineSymbols(val_env, new ListValue(symbol_def));
+				defineSymbols(env, new ListValue(symbol_def));
 				yield new EvalResult(new BoolValue(true));
 			}
-			case SpecialForm.DO -> eval_all_and_return_last_one(params, val_env);
+			case SpecialForm.DO -> eval_all_and_return_last_one(params, env);
 			case SpecialForm.IF -> {
 				//TODO: i need to bring here the require_args function from the Core
 				if(params.size() < 2){
@@ -180,12 +178,12 @@ final public class Evaluator{
 					? new NullValue() : params.get(2);
 
 				//TODO: figure this one out!
-//				if(evaluate(condition, val_env).isTruthy()){
-//					yield new EvalCall(case_true, val_env);
+//				if(evaluate(condition, env).isTruthy()){
+//					yield new EvalCall(case_true, env);
 //				}else{
-//					yield new EvalCall(case_false, val_env);
+//					yield new EvalCall(case_false, env);
 //				}
-				yield new EvalCall(case_false, val_env);
+				yield new EvalCall(case_false, env);
 			}
 
 			default -> throw new SyntaxErrorException(
@@ -196,28 +194,28 @@ final public class Evaluator{
 
 	static private ResultOrCall eval_all_and_return_last_one(
 		final ListValue list,
-		final Env val_env
+		final Env env
 	){
 		if(list.isEmpty()) return new EvalResult(new NullValue());
 		for(final var type : list.exceptTheLastOne()){
-			evaluate(type, val_env);
+			evaluate(type, env);
 		}
-		return new EvalCall(list.getLast(), val_env);
+		return new EvalCall(list.getLast(), env);
 	}
 
 	static private ResultOrCall make_scope(
 		final ListValue list,
-		final Env val_env
+		final Env env
 	){
 		//TODO: make_scope should only make the scope
-		final var new_env = new Env(val_env);
+		final var new_env = new Env(env);
 		return eval_all_and_return_last_one(list, new_env);
 	}
 
 	static private UserFunctionValue make_user_function(
 		final SpecialFormValue reserved_word,
 		final ListValue list,
-		final Env val_env
+		final Env env
 	){
 		//TODO: require proper amount of params
 		final var a = list.get(0);
@@ -226,7 +224,7 @@ final public class Evaluator{
 		if(a instanceof final ListValue params
 		&& b instanceof final ListValue fn_body){
 			return new UserFunctionValue(
-				fn_body, params, val_env
+				fn_body, params, env
 			);
 		}
 
@@ -238,7 +236,7 @@ final public class Evaluator{
 
 	//TODO: should this go somewhere else?
 	static private void defineSymbols(
-		final Env val_env,
+		final Env env,
 		final ListValue bindings
 	) throws BaseException{
 		try{
@@ -246,7 +244,7 @@ final public class Evaluator{
 				//TODO: throw when trying to override an already defined symbol!
 				//TODO: throw when b does not exist, which happens with odd number of args
 				if(a instanceof final SymbolValue symbol){
-					val_env.define_symbol(symbol, evaluate(b, val_env));
+					env.define_symbol(symbol, evaluate(b, env));
 				}else{
 					throw new SyntaxErrorException(
 						"This argument should be a Symbol."

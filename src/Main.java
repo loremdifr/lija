@@ -1,7 +1,4 @@
-import REPL.Env;
-import REPL.Evaluator;
-import REPL.Printer;
-import REPL.Reader;
+import REPL.*;
 import exceptions.BaseException;
 
 import java.io.IOException;
@@ -64,7 +61,11 @@ public class Main{
 	public static void read_eval_print(String in, Env repl_env, int line_offset){
 		try{
 			var ast = Reader.parse_string(in, line_offset);
-			var evaluated_ast = ast.stream().map(
+			var checked_ast = ast.stream().map(
+				lisp_type -> TypeChecker.check(
+					lisp_type, repl_env
+			)).toList();
+			var evaluated_ast = checked_ast.stream().map(
 				lisp_type -> Evaluator.evaluate(
 					lisp_type, repl_env
 			)).toList();
