@@ -1,7 +1,7 @@
 package grammar;
 
 import tokenization.Token;
-import values.SpecialFormValue;
+import values.Value.SpecialFormValue;
 
 import java.util.HashMap;
 import java.util.Map;

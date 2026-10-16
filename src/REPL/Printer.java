@@ -1,6 +1,7 @@
 package REPL;
 
 import exceptions.BaseException;
+import grammar.Expr;
 import values.*;
 import values.Value.*;
 
@@ -18,7 +19,7 @@ final public class Printer{
 	static public String print_ast(ArrayList<Value> values){
 		var str_builder = new StringBuilder();
 		for(Value value : values){
-			str_builder.append(Value.to_string(value));
+			str_builder.append(Expr.value_to_string(value));
 		}
 		return str_builder.toString();
 	}

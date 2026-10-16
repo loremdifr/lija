@@ -11,12 +11,14 @@ import java.util.HashMap;
 public class Env{
 
 	final private HashMap<String, Value> defs;
+	final private HashMap<String, HashMap<String, FunctionValue>> fn_defs;
 	final private Env outer;
 
 	public Env(Env outer){
 		super();
-		this.outer = outer;
-		this.defs = new HashMap<>();
+		this.outer   = outer;
+		this.defs    = new HashMap<>();
+		this.fn_defs = new HashMap<>();
 	}
 
 	public Env(
@@ -31,7 +33,7 @@ public class Env{
 			final var param = params.get(i);
 			final var value = args.get(i); // TODO: throw?
 			if(param instanceof SymbolValue symbol){
-				define_symbol(symbol, value);
+				define_symbol(symbol.value(), value);
 			}else{
 				//TODO: better named exception
 				throw new SyntaxErrorException(
@@ -42,21 +44,24 @@ public class Env{
 	}
 
 	public void define_symbol(
-		SymbolValue symbol,
+		String symbol,
 		Value value
 	){
 		if(value instanceof FunctionValue function_type){
-			this.defs.put(
-				symbol.value() + function_type.signature(),
-				value
+			var signatures = fn_defs.getOrDefault(
+				symbol, new HashMap<>()
 			);
-		}else{
-			this.defs.put(symbol.value(), value);
+			signatures.put(function_type.signature().toString(), function_type);
+			this.fn_defs.put(symbol, signatures);
 		}
-
+		this.defs.put(symbol, value);
 	}
 
 	//TODO: this wont match any function!
+	//      because things are registered with signature: printf(x:int):void
+	//      instead we should have a tree maybe?
+	//      function_defs -> symbol -> signatures?
+
 	public Value get_symbol(
 		String key
 	) throws InvalidSymbolException{
@@ -69,18 +74,12 @@ public class Env{
 		throw new InvalidSymbolException();
 	}
 
-	public Value get_symbol(
-		SymbolValue key
-	) throws InvalidSymbolException{
-		return get_symbol(key.value());
-	}
-
 	public Value get_function(
-		SymbolValue key,
+		String key,
 		FunctionSignature signature
 	) throws InvalidSymbolException{
 		return get_symbol(
-			key.value() + signature.toString()
+			key + signature.toString()
 		);
 	}
 }

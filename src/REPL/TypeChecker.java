@@ -21,9 +21,10 @@ public final class TypeChecker{
 			case FloatValue _  -> Primitive.FLOAT;
 			case IntValue _    -> Primitive.INT;
 			case NullValue _   -> Primitive.VOID;
+			case TypeValue _   -> Primitive.KIND;
 
 			//Symbols
-			case SymbolValue s -> check(env.get_symbol(s), env);
+			case SymbolValue s -> check(env.get_symbol(s.value()), env);
 
 			//etc
 			case FunctionValue f      -> check_function(f, env);

@@ -7,6 +7,7 @@ import etc.ContainerType;
 import exceptions.ArgumentCountMismatchException;
 import exceptions.ReadFileErrorException;
 import exceptions.TypeMismatchException;
+import grammar.Expr;
 import values.*;
 import values.Value.*;
 
@@ -115,14 +116,14 @@ public class Core extends BaseNamespace{
 
 	private static Value print_source(Env valueEnv, Value[] fn_args){
 		require_args(1, fn_args.length, "print_source");
-		System.out.println(Value.to_source(fn_args[0]));
+		System.out.println(Expr.value_to_source(fn_args[0]));
 		return new NullValue();
 	}
 
 	private static Value to_source_str(Env valueEnv, Value[] fn_args){
 		require_args(1, fn_args.length, "to_source_str");
 		return new StringValue(
-			Value.to_source(fn_args[0])
+			Expr.value_to_source(fn_args[0])
 		);
 	}
 
@@ -141,7 +142,7 @@ public class Core extends BaseNamespace{
 
 	private static Value print(Env valueEnv, Value[] fn_args){
 		require_args(1, fn_args.length, "print");
-		System.out.print(Value.to_print(fn_args[0]));
+		System.out.print(Expr.value_to_print(fn_args[0]));
 		return new NullValue();
 	}
 
@@ -149,7 +150,7 @@ public class Core extends BaseNamespace{
 		require_args(1, fn_args.length, "println");
 		var out = new StringBuilder();
 		for(var arg : fn_args){
-			out.append(Value.to_print(arg));
+			out.append(Expr.value_to_print(arg));
 		}
 		System.out.println(out);
 		return new NullValue();

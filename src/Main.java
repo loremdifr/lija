@@ -1,5 +1,8 @@
 import REPL.*;
 import exceptions.BaseException;
+import namespaces.Core;
+import values.FunctionValue;
+import values.Value;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -106,10 +109,13 @@ public class Main{
 		var initial_env = new Env(null);
 
 		//core functions
-//		var core_namespace = new Core();
-//		for(var def : core_namespace.defs().entrySet()){
-//			initial_env.defineCoreFunction(def.getKey(), def.getValue());
-//		}
+		var core_namespace = new Core();
+		for(var def : core_namespace.defs().entrySet()){
+			initial_env.define_symbol(
+				def.getKey(),
+				new FunctionValue(def.getValue())
+			);
+		}
 
 		return initial_env;
 	}
