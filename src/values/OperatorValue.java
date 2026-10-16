@@ -3,7 +3,6 @@ package values;
 import etc.ID;
 import grammar.Operator;
 
-//TODO: should this just be a symbol?
 public record OperatorValue(
 	long id,
 	Operator value

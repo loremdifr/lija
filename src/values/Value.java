@@ -1,7 +1,9 @@
 package values;
 
+import com.sun.jdi.CharType;
 import etc.ID;
 import grammar.SpecialForm;
+import types.Type;
 
 import java.util.ArrayList;
 
@@ -19,7 +21,6 @@ public sealed interface Value permits
 	UserFunctionValue,
 	SpecialFormValue
 {
-//	Type type();
 	long id();
 
 	static String to_string(Value value){

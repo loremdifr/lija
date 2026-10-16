@@ -1,5 +1,7 @@
 package grammar;
 import exceptions.TypeMismatchException;
+import types.*;
+import types.Type.*;
 import values.*;
 import values.Value.*;
 
@@ -10,30 +12,46 @@ import java.util.Set;
 
 public enum TypePromotion{
 
-	INT_TO_FLOAT(IntValue.class, FloatValue.class),
-	INT_TO_STRING(IntValue.class, StringValue.class)
-	//TODO:
+	//string
+	STRING_TO_BOOL  (Primitive.STRING, Primitive.BOOL),
+
+	//float
+	FLOAT_TO_STRING (Primitive.FLOAT,  Primitive.STRING),
+	FLOAT_TO_BOOL   (Primitive.FLOAT,  Primitive.BOOL),
+
+	//int
+	INT_TO_FLOAT    (Primitive.INT,    Primitive.FLOAT),
+	INT_TO_STRING   (Primitive.INT,    Primitive.STRING),
+	INT_TO_BOOL     (Primitive.INT,    Primitive.BOOL),
+
+	//char
+	CHAR_TO_FLOAT   (Primitive.CHAR,   Primitive.FLOAT),
+	CHAR_TO_INT     (Primitive.CHAR,   Primitive.INT),
+	CHAR_TO_STRING  (Primitive.CHAR,   Primitive.STRING),
+
+	//bool
+	BOOL_TO_INT     (Primitive.BOOL,   Primitive.INT),
+	BOOL_TO_FLOAT   (Primitive.BOOL,   Primitive.FLOAT),
+	BOOL_TO_STRING  (Primitive.BOOL,   Primitive.STRING),
+
+	//void
+	VOID_TO_BOOL    (Primitive.VOID,   Primitive.BOOL),   // false
+	VOID_TO_FLOAT   (Primitive.VOID,   Primitive.FLOAT),  // 0.0f
+	VOID_TO_INT     (Primitive.VOID,   Primitive.INT),    // 0
+	VOID_TO_STRING  (Primitive.VOID,   Primitive.STRING), // "null"
+	VOID_TO_CHAR    (Primitive.VOID,   Primitive.CHAR),   // "\n"
 	;
 
-	// terrible syntax
-	private Class<? extends Value> from;
-	private Class<? extends Value> to;
+	final private Type from;
+	final private Type to;
 
-	TypePromotion(
-		Class<? extends Value> from,
-		Class<? extends Value> to
-	){
+	TypePromotion(Type from, Type to){
 		this.from = from;
 		this.to = to;
 	}
 
 	//static
-
-	//java give me typedefs for the love of god
-	private static final Map<
-			Class<? extends Value>,
-			Set< Class<? extends Value> >
-		> promotes_to;
+	private static final Map<Type, Set<Type>> promotes_to;
 
 	static{
 		promotes_to = new HashMap<>();
@@ -44,16 +62,26 @@ public enum TypePromotion{
 			to_set.add(promotion.to);
 			promotes_to.put(promotion.from, to_set);
 		}
+
+		//NOTE: I don't compute the paths to a type because
+		//      that's already done manually in the enum
+
 	}
 
-	static public boolean promotes_to(
-		Class<? extends Value> from,
-		Class<? extends Value> to
-	){
+	static public boolean promotes_to(Type from, Type to){
 		final var to_set = promotes_to.get(from);
 		if(to_set == null) return false;
 		if(!to_set.contains(to)) return false;
 		return true;
+	}
+
+	//TODO: always check with promotes_to first?
+	static public Type common_type(Type a, Type b)
+	throws IllegalArgumentException {
+		if(a.equals(b)) return a;
+		if(promotes_to(a, b)) return b;
+		if(promotes_to(b, a)) return a;
+		throw new IllegalArgumentException("NO COMMON TYPE EXISTS!");
 	}
 
 	//TODO: remove this and use actually type promotion

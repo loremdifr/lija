@@ -3,7 +3,6 @@ package values;
 import etc.ID;
 import grammar.SpecialForm;
 
-//TODO: separate forms from types
 public record SpecialFormValue(
 	long id,
 	SpecialForm value

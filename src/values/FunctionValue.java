@@ -1,6 +1,6 @@
 package values;
 
-import REPL.ValueEnv;
+import REPL.Env;
 import etc.FunctionSignature;
 import etc.ID;
 import etc.LambdaFunction;
@@ -44,7 +44,7 @@ public record FunctionValue(
 	public FunctionSignature signature(){ return signature; }
 
 
-	public Value apply(ValueEnv valueEnv, Value... args)
+	public Value apply(Env valueEnv, Value... args)
 	throws BaseException{
 		check_params(args);
 		return value.call(valueEnv, args);

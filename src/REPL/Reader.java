@@ -161,10 +161,10 @@ final public class Reader{
 			);
 		}
 
-		// try reserved words
-		final var reserved_word = SpecialForm.from_string(token_str);
-		if(reserved_word != null){
-			 return new SpecialFormValue(token_str, reserved_word);
+		// try special forms
+		final var special_form = SpecialForm.from_string(token_str);
+		if(special_form != null){
+			 return new SpecialFormValue(token_str, special_form);
 		}
 
 		// try operators

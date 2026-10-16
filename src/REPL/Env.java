@@ -8,19 +8,19 @@ import values.*;
 
 import java.util.HashMap;
 
-public class ValueEnv{
+public class Env{
 
 	final private HashMap<String, Value> defs;
-	final private ValueEnv outer;
+	final private Env outer;
 
-	public ValueEnv(ValueEnv outer){
+	public Env(Env outer){
 		super();
 		this.outer = outer;
 		this.defs = new HashMap<>();
 	}
 
-	public ValueEnv(
-		ValueEnv outer,
+	public Env(
+		Env outer,
 		ListValue params,
 		ListValue args
 	) throws SyntaxErrorException, IndexOutOfBoundsException{

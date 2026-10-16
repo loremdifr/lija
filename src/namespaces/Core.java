@@ -1,10 +1,9 @@
 package namespaces;
 
-import REPL.ValueEnv;
+import REPL.Env;
 import REPL.Evaluator;
 import REPL.Reader;
 import etc.ContainerType;
-import etc.NumericType;
 import exceptions.ArgumentCountMismatchException;
 import exceptions.ReadFileErrorException;
 import exceptions.TypeMismatchException;
@@ -66,7 +65,7 @@ public class Core extends BaseNamespace{
 
 	}
 
-	private static Value run(ValueEnv valueEnv, Value[] fn_args){
+	private static Value run(Env valueEnv, Value[] fn_args){
 		require_args(1, fn_args.length, "run");
 		final var file_content = str_from_file(valueEnv, fn_args);
 		//TODO: how do put the file_content inside the actually running program?
@@ -75,13 +74,13 @@ public class Core extends BaseNamespace{
 	}
 
 
-	private static Value eval(ValueEnv valueEnv, Value[] fn_args){
+	private static Value eval(Env valueEnv, Value[] fn_args){
 		require_args(1, fn_args.length, "eval");
 		final var first_arg = fn_args[0];
 		return Evaluator.evaluate(first_arg, valueEnv);
 	}
 
-	private static Value str_parse(ValueEnv valueEnv, Value[] fn_args){
+	private static Value str_parse(Env valueEnv, Value[] fn_args){
 		require_args(1, fn_args.length, "str.parse");
 		final var first_arg = fn_args[0];
 		if(first_arg instanceof StringValue str){
@@ -98,7 +97,7 @@ public class Core extends BaseNamespace{
 		return first_arg;
 	}
 
-	private static Value str_from_file(ValueEnv valueEnv, Value[] fn_args){
+	private static Value str_from_file(Env valueEnv, Value[] fn_args){
 		require_args(1, fn_args.length, "str.from_file");
 		final var first_arg = fn_args[0];
 		if(first_arg instanceof StringValue str){
@@ -114,13 +113,13 @@ public class Core extends BaseNamespace{
 
 	}
 
-	private static Value print_source(ValueEnv valueEnv, Value[] fn_args){
+	private static Value print_source(Env valueEnv, Value[] fn_args){
 		require_args(1, fn_args.length, "print_source");
 		System.out.println(Value.to_source(fn_args[0]));
 		return new NullValue();
 	}
 
-	private static Value to_source_str(ValueEnv valueEnv, Value[] fn_args){
+	private static Value to_source_str(Env valueEnv, Value[] fn_args){
 		require_args(1, fn_args.length, "to_source_str");
 		return new StringValue(
 			Value.to_source(fn_args[0])
@@ -128,25 +127,25 @@ public class Core extends BaseNamespace{
 	}
 
 
-	private static Value for_loop(ValueEnv valueEnv, Value[] fn_args){
+	private static Value for_loop(Env valueEnv, Value[] fn_args){
 		require_args(4, fn_args.length, "for");
 		//TODO:
 		return new NullValue();
 	}
 
-	private static Value while_loop(ValueEnv valueEnv, Value[] fn_args){
+	private static Value while_loop(Env valueEnv, Value[] fn_args){
 		require_args(2, fn_args.length, "while");
 		//TODO:
 		return new NullValue();
 	}
 
-	private static Value print(ValueEnv valueEnv, Value[] fn_args){
+	private static Value print(Env valueEnv, Value[] fn_args){
 		require_args(1, fn_args.length, "print");
 		System.out.print(Value.to_print(fn_args[0]));
 		return new NullValue();
 	}
 
-	private static Value println(ValueEnv valueEnv, Value[] fn_args){
+	private static Value println(Env valueEnv, Value[] fn_args){
 		require_args(1, fn_args.length, "println");
 		var out = new StringBuilder();
 		for(var arg : fn_args){
@@ -156,22 +155,22 @@ public class Core extends BaseNamespace{
 		return new NullValue();
 	}
 
-	private static Value printf(ValueEnv valueEnv, Value[] fn_args){
+	private static Value printf(Env valueEnv, Value[] fn_args){
 		require_args(2, fn_args.length, "printf");
 		//str.fmt "string ${test} interpolation"
 		//TODO:
 		return new NullValue();
 	}
 
-	private static Value list(ValueEnv valueEnv, Value[] fn_args){
+	private static Value list(Env valueEnv, Value[] fn_args){
 		return new ListValue(fn_args);
 	}
 
-	private static Value is_string(ValueEnv valueEnv, Value[] fn_args){
+	private static Value is_string(Env valueEnv, Value[] fn_args){
 		return is_type(StringValue.class, fn_args);
 	}
 
-	private static Value is_list(ValueEnv valueEnv, Value[] fn_args){
+	private static Value is_list(Env valueEnv, Value[] fn_args){
 		return is_type(ListValue.class, fn_args);
 	}
 
@@ -181,7 +180,7 @@ public class Core extends BaseNamespace{
 		return new BoolValue(false);
 	}
 
-	private static Value is_empty(ValueEnv valueEnv, Value[] fn_args){
+	private static Value is_empty(Env valueEnv, Value[] fn_args){
 		if(fn_args.length == 0) return new BoolValue(true);
 
 		return switch(fn_args[0]){
@@ -199,7 +198,7 @@ public class Core extends BaseNamespace{
 		};
 	}
 
-	private static Value count(ValueEnv valueEnv, Value[] fn_args){
+	private static Value count(Env valueEnv, Value[] fn_args){
 		if(fn_args.length == 0) return new IntValue(0);
 //		if(fn_args[0] instanceof ContainerType c){
 //			return new IntValue(c.count());

@@ -1,5 +1,6 @@
 package etc;
 
+//TODO: remove this
 public interface NumericType extends ComparableType{
 	Float toFloat();
 	Integer toInteger();

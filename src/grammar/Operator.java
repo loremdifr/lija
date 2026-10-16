@@ -1,7 +1,6 @@
 package grammar;
 
-import REPL.ValueEnv;
-import etc.ContainerType;
+import REPL.Env;
 import etc.FunctionSignature;
 import etc.LambdaFunction;
 import etc.NumericType;
@@ -86,78 +85,78 @@ public enum Operator{
 		return to_function_type.get(op);
 	}
 
-	private static Value add(ValueEnv valueEnv, Value[] fn_args){
+	private static Value add(Env valueEnv, Value[] fn_args){
 		return reduce_all(fn_args, (val, curry) -> curry + val
 		);
 	}
 
-	private static Value sub(ValueEnv valueEnv, Value[] fn_args){
+	private static Value sub(Env valueEnv, Value[] fn_args){
 		return reduce_all(fn_args, (val, curry) -> curry - val
 		);
 	}
 
-	private static Value mul(ValueEnv valueEnv, Value[] fn_args){
+	private static Value mul(Env valueEnv, Value[] fn_args){
 		return reduce_all(fn_args, (val, curry) -> curry * val
 		);
 	}
 
-	private static Value div(ValueEnv valueEnv, Value[] fn_args){
+	private static Value div(Env valueEnv, Value[] fn_args){
 		return reduce_all(fn_args, (val, curry) -> curry / val
 		);
 	}
 
-	private static Value mod(ValueEnv valueEnv, Value[] fn_args){
+	private static Value mod(Env valueEnv, Value[] fn_args){
 		return reduce_all(fn_args, (val, curry) -> curry % val
 		);
 	}
 
-	public static Value eq(ValueEnv valueEnv, Value[] fn_args){
+	public static Value eq(Env valueEnv, Value[] fn_args){
 		return compare_all(fn_args,
 			(a, b) -> a.compareTo(b) == 0
 		);
 	}
 
-	public static Value neq(ValueEnv valueEnv, Value[] fn_args){
+	public static Value neq(Env valueEnv, Value[] fn_args){
 		return compare_all(fn_args,
 			(a, b) -> a.compareTo(b) != 0
 		);
 	}
 
-	public static Value lt(ValueEnv valueEnv, Value[] fn_args){
+	public static Value lt(Env valueEnv, Value[] fn_args){
 		return compare_all(fn_args,
 			(a, b) -> a.compareTo(b) < 0
 		);
 	}
 
-	public static Value gt(ValueEnv valueEnv, Value[] fn_args){
+	public static Value gt(Env valueEnv, Value[] fn_args){
 		return compare_all( fn_args,
 			(a, b) -> a.compareTo(b) > 0
 		);
 	}
 
-	public static Value lte(ValueEnv valueEnv, Value[] fn_args){
+	public static Value lte(Env valueEnv, Value[] fn_args){
 		return compare_all(fn_args, (a, b) -> a.compareTo(b) <= 0);
 	}
 
-	public static Value gte(ValueEnv valueEnv, Value[] fn_args){
+	public static Value gte(Env valueEnv, Value[] fn_args){
 		return compare_all(fn_args, (a, b) -> a.compareTo(b) >= 0);
 	}
 
-	public static Value and(ValueEnv valueEnv, Value[] fn_args){
+	public static Value and(Env valueEnv, Value[] fn_args){
 		for(var arg : fn_args){
 			if(!TypePromotion.is_truthy(arg)) return new BoolValue(false);
 		}
 		return new BoolValue(true);
 	}
 
-	public static Value or(ValueEnv valueEnv, Value[] fn_args){
+	public static Value or(Env valueEnv, Value[] fn_args){
 		for(var arg : fn_args){
 			if(TypePromotion.is_truthy(arg)) return new BoolValue(true);
 		}
 		return new BoolValue(false);
 	}
 
-	public static Value not(ValueEnv valueEnv, Value[] fn_args){
+	public static Value not(Env valueEnv, Value[] fn_args){
 		return new BoolValue(!TypePromotion.is_truthy(fn_args[0]));
 	}
 

@@ -18,7 +18,7 @@ final public class Evaluator{
 	// closest thing to a union i could find..
 	private sealed interface ResultOrCall permits EvalResult, EvalCall{}
 	private record EvalResult(Value value) implements ResultOrCall{}
-	private record EvalCall(Value ast, ValueEnv val_env) implements ResultOrCall{}
+	private record EvalCall(Value ast, Env val_env) implements ResultOrCall{}
 
 	// fields
 	static private final Deque<SourceSpan> stack_trace;
@@ -44,7 +44,7 @@ final public class Evaluator{
 
 	static public Value evaluate(
 		Value ast,
-		ValueEnv val_env
+		Env val_env
 	) throws BaseException {
 
 		while(true){
@@ -77,10 +77,10 @@ final public class Evaluator{
 
 	}
 
-	static private ResultOrCall eval_list(ListValue list, final ValueEnv val_env){
+	static private ResultOrCall eval_list(ListValue list, final Env val_env){
 		if(list.isEmpty()) return new EvalResult(list);
 
-		// check if the first element is a reserved word
+		// check if the first element is a special form
 		if(list.getFirst() instanceof SpecialFormValue w){
 			return eval_reserved_word(w, list.exceptTheFirstOne(), val_env);
 		}
@@ -128,8 +128,8 @@ final public class Evaluator{
 		// for user defined functions, do tco
 		if(list.getFirst() instanceof UserFunctionValue user_fn){
 			final var fn_args = list.exceptTheFirstOne().toArray();
-			final var fn_env = new ValueEnv(
-				user_fn.value_env(),
+			final var fn_env = new Env(
+				user_fn.env(),
 				user_fn.params(),
 				new ListValue(fn_args)
 			);
@@ -142,7 +142,7 @@ final public class Evaluator{
 	static private ResultOrCall eval_reserved_word(
 		final SpecialFormValue reserved_word,
 		final ListValue params,
-		final ValueEnv val_env
+		final Env val_env
 	){
 		// when it's a list, check if the first item is a reserved word
 		return switch(reserved_word.value()){
@@ -196,7 +196,7 @@ final public class Evaluator{
 
 	static private ResultOrCall eval_all_and_return_last_one(
 		final ListValue list,
-		final ValueEnv val_env
+		final Env val_env
 	){
 		if(list.isEmpty()) return new EvalResult(new NullValue());
 		for(final var type : list.exceptTheLastOne()){
@@ -207,17 +207,17 @@ final public class Evaluator{
 
 	static private ResultOrCall make_scope(
 		final ListValue list,
-		final ValueEnv val_env
+		final Env val_env
 	){
 		//TODO: make_scope should only make the scope
-		final var new_env = new ValueEnv(val_env);
+		final var new_env = new Env(val_env);
 		return eval_all_and_return_last_one(list, new_env);
 	}
 
 	static private UserFunctionValue make_user_function(
 		final SpecialFormValue reserved_word,
 		final ListValue list,
-		final ValueEnv val_env
+		final Env val_env
 	){
 		//TODO: require proper amount of params
 		final var a = list.get(0);
@@ -238,7 +238,7 @@ final public class Evaluator{
 
 	//TODO: should this go somewhere else?
 	static private void defineSymbols(
-		final ValueEnv val_env,
+		final Env val_env,
 		final ListValue bindings
 	) throws BaseException{
 		try{
