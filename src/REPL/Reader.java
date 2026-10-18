@@ -4,10 +4,9 @@ import etc.ID;
 import exceptions.BraceMismatchException;
 import exceptions.SyntaxErrorException;
 import grammar.Expr;
-import grammar.GrammarRule;
+import grammar.SyntacticRule;
 import tokenization.*;
 import values.*;
-import values.Value.*;
 
 import java.util.*;
 
@@ -59,7 +58,7 @@ final public class Reader{
 		final var curr_token = next();
 
 		// try grammar rules
-		final var grammar_rule = GrammarRule.from_string(curr_token.str());
+		final var grammar_rule = SyntacticRule.from_string(curr_token.str());
 
 		// no matching rule, read atom
 		if(grammar_rule == null){
@@ -115,7 +114,7 @@ final public class Reader{
 		final var token_str = curr_token.str();
 
 		// is this an unexpected closing Brace?
-		final var pairing_brace = GrammarRule.matching_pair(token_str);
+		final var pairing_brace = SyntacticRule.matching_pair(token_str);
 		if(pairing_brace != null){
 			throw new BraceMismatchException(null, token_str );
 		}

@@ -23,7 +23,7 @@ public class Lexer{
 	final private ArrayList<Token> tokens;
 
 	private int current_line;
-	private int current_pos;
+	private int curr_pos;
 	private int token_line;
 	private int token_pos;
 
@@ -46,7 +46,7 @@ public class Lexer{
 			Arrays.stream(input.split("\n")).toList()
 		);
 		this.current_line = 0;
-		this.current_pos  = 0;
+		this.curr_pos     = 0;
 		this.token_line   = 0;
 		this.token_pos    = 0;
 		this.state        = State.START;
@@ -71,7 +71,7 @@ public class Lexer{
 			),
 			new SourcePos(
 				current_line + token_line_offset,
-				current_pos
+				curr_pos
 			)
 		);
 	}
@@ -86,7 +86,7 @@ public class Lexer{
 
 		buffer.setLength(0); //Reset buffer
 		token_line = current_line;
-		token_pos = current_pos;
+		token_pos = curr_pos;
 	}
 
 	//TODO: re-merge both submit_buffer
@@ -100,17 +100,18 @@ public class Lexer{
 
 	private void tokenize_line(String line){
 		var length = line.length();
-		while(current_pos < length){
-			var prev_char = (current_pos - 1 < 0) ? ' ' :  line.charAt(current_pos - 1);
-			var curr_char = line.charAt(current_pos);
-			var next_char = (current_pos < length - 1)
-				? line.charAt(current_pos + 1) : ' ';
+		while(curr_pos < length){
+			var prev_char = (curr_pos - 1 < 0) ? ' ' : line.charAt(curr_pos - 1);
+			var curr_char = line.charAt(curr_pos);
+			var next_char = (curr_pos < length - 1)
+				? line.charAt(curr_pos + 1) : ' ';
 			switch(this.state){
 				case START -> {
 					buffer.append(curr_char);
-					current_pos++;
+					curr_pos++;
 
 					switch(curr_char){
+						//TODO: reference grammar rules instead
 						case '\t','\f','\n','\r',' ',',',';' ->
 							submit_buffer(TokenType.WHITESPACE);
 						case '(', ')', '[', ']', '{', '}' ->
@@ -129,13 +130,13 @@ public class Lexer{
 						state = State.START;
 					}else{
 						buffer.append(curr_char);
-						current_pos++;
+						curr_pos++;
 					}
 				}
 
 				case IN_CHAR -> {
 					buffer.append(curr_char);
-					current_pos++;
+					curr_pos++;
 					if(curr_char == '\'' && prev_char != '\\'){
 						this.submit_buffer(TokenType.CHAR);
 						this.state = State.START;
@@ -144,7 +145,7 @@ public class Lexer{
 
 				case IN_STRING -> {
 					buffer.append(curr_char);
-					current_pos++;
+					curr_pos++;
 					if(curr_char == '"' && prev_char != '\\'){
 						this.submit_buffer(TokenType.STRING);
 						this.state = State.START;
@@ -157,7 +158,7 @@ public class Lexer{
 						this.state = State.START;
 					}else{
 						buffer.append(curr_char);
-						current_pos++;
+						curr_pos++;
 					}
 				}
 			}
@@ -168,9 +169,9 @@ public class Lexer{
 		tokens.clear();
 
 		while(!lines.isEmpty()){
-			current_pos = 0;
+			curr_pos = 0;
 			token_line = current_line;
-			token_pos = current_pos;
+			token_pos = curr_pos;
 
 			// NOTE: the linebreak got eaten by the split, so we add it back
 			//       because we use it to stop a comment!
@@ -182,7 +183,7 @@ public class Lexer{
 
 		final var last_span = new SourceSpan(
 			new SourcePos(token_line + token_line_offset, token_pos),
-			new SourcePos(current_line + token_line_offset, current_pos)
+			new SourcePos(current_line + token_line_offset, curr_pos)
 		);
 
 		//if we don't do this we risk skipping the last one!

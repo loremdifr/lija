@@ -1,6 +1,6 @@
 package exceptions;
 
-import grammar.GrammarRule;
+import grammar.SyntacticRule;
 
 public class BraceMismatchException extends SyntaxErrorException{
 
@@ -29,7 +29,7 @@ public class BraceMismatchException extends SyntaxErrorException{
 
 		return template.formatted(
 			expected,
-			GrammarRule.matching_pair(expected),
+			SyntacticRule.matching_pair(expected),
 			received);
 	}
 

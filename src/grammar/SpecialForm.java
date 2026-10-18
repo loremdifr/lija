@@ -4,9 +4,13 @@ import java.util.HashMap;
 import java.util.Map;
 
 public enum SpecialForm{
-	CONST("const"),
+	//TODO: we probably want a minimal set of these
+	//      to keep the evaluator lean
+
+	CONST("const"), //TODO: decide which ones to allow
 	LET("let"),
 	VAR("var"),
+
 	SCOPE("scope"),
 	IF("if"),
 	DO("do"),
@@ -14,8 +18,8 @@ public enum SpecialForm{
 	//lambdas
 	LAMBDA_FUNCTION("lambda_function"),
 	LAMBDA_TYPE("lambda_type"),
-	FUNCTION("fun"),
-	TYPE("type"),
+	FUNCTION("fun"), //TODO: move this to the core package instead
+	TYPE("type"),    //TODO: move this to the core package instead
 
 	//meta
 	LITERAL("lit"),   //quote/quasiquote

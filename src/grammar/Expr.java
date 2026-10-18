@@ -14,8 +14,8 @@ import java.util.stream.Stream;
 
 final public class Expr{
 
-	static private final Set<String> digits;
-	static private final Set<String> alphabets;
+	static public final Set<String> digits;
+	static public final Set<String> alphabets;
 
 	static {
 		digits = Set.of("0","1","2","3","4","5","6","7","8","9");
