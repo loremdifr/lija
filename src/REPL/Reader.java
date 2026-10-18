@@ -1,6 +1,5 @@
 package REPL;
 
-import etc.ID;
 import exceptions.BraceMismatchException;
 import exceptions.SyntaxErrorException;
 import grammar.Expr;
@@ -15,10 +14,10 @@ final public class Reader{
 	static private List<Token> tokens;
 	static private int token_index;
 
-	static private final Map<Long, SourceSpan> source_map;
+	static private final Map<Value, SourceSpan> source_map;
 
 	static {
-		source_map = new HashMap<>();
+		source_map = new WeakHashMap<>();
 		tokens = new ArrayList<>();
 		token_index = 0;
 	}
@@ -26,7 +25,7 @@ final public class Reader{
 	private Reader(){ throw new UnsupportedOperationException(); }
 
 	static public SourceSpan get_source_span(Value val){
-		return source_map.get(val.id());
+		return source_map.get(val);
 	}
 
 	static public ArrayList<Value> parse_string(
@@ -63,7 +62,7 @@ final public class Reader{
 		// no matching rule, read atom
 		if(grammar_rule == null){
 			final var atom = read_atom(curr_token);
-			source_map.put(atom.id(), curr_token.span());
+			source_map.put(atom, curr_token.span());
 			return atom;
 		}
 
@@ -82,8 +81,8 @@ final public class Reader{
 			forms.addAll(read_until(grammar_rule.end()));
 		}
 
-		final var list = new ListValue(ID.next(), forms);
-		source_map.put(list.id(), curr_token.span());
+		final var list = new ListValue(forms);
+		source_map.put(list, curr_token.span());
 		return list;
 	}
 

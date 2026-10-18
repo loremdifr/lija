@@ -2,28 +2,20 @@ package values;
 
 //import etc.ContainerType;
 
-import etc.ID;
-
 import java.util.*;
 import java.util.function.Function;
 
 public record ListValue(
-	long id,
 	List<Value> values
 ) implements Value, Iterable<Value>{
 
 	public ListValue(){
-		this(ID.next(), new ArrayList<>());
+		this(new ArrayList<>());
 	}
 
 	public ListValue(Value[] values){
 		this();
 		Collections.addAll(this.values, values);
-	}
-
-	public ListValue(List<Value> values){
-		this();
-		this.values.addAll(values);
 	}
 
 	public Value getFirst(){ return values.getFirst(); }

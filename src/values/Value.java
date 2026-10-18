@@ -1,6 +1,6 @@
 package values;
 
-import etc.ID;
+import REPL.Env;
 import grammar.Expr;
 import grammar.Operator;
 import grammar.SpecialForm;
@@ -17,69 +17,54 @@ public sealed interface Value permits
 	Value.NullValue,
 	Value.OperatorValue,
 	Value.SpecialFormValue,
+	Value.UserFunctionValue,
 	StringValue,
 	ListValue,
-	FunctionValue,
-	UserFunctionValue
+	FunctionValue
 {
-	long id();
+	record CharValue(char value) implements Value{}
+	record BoolValue(boolean value) implements Value{}
+	record SymbolValue(String value) implements Value{}
+	record NullValue() implements Value{}
 
-	record CharValue(long id, char value) implements Value{
-		public CharValue(char value){ this(ID.next(), value); }
-	}
-
-	record BoolValue(long id, boolean value) implements Value{
-		public BoolValue(boolean value){ this(ID.next(), value); }
-	}
-
-	record SymbolValue(long id, String value) implements Value{
-		public SymbolValue(String value){ this(ID.next(), value); }
-	}
-
-	record NullValue(long id) implements Value{
-		public NullValue(){ this(ID.next()); }
-	}
-
-	record IntValue(long id, int value) implements Value{
+	record IntValue(int value) implements Value{
 		public IntValue(String str_val){
-			this(ID.next(), Integer.parseInt(str_val));
-		}
-
-		public IntValue(int int_val){
-			this(ID.next(), int_val);
+			this(Integer.parseInt(str_val));
 		}
 	}
 
-	record FloatValue(long id, float value) implements Value{
+	record FloatValue(float value) implements Value{
 		public FloatValue(String str_val){
-			this(ID.next(), Float.parseFloat(str_val));
-		}
-
-		public FloatValue(float float_val){
-			this(ID.next(), float_val);
+			this(Float.parseFloat(str_val));
 		}
 	}
 
-	record OperatorValue(long id, Operator value) implements Value{
+	record OperatorValue(Operator value) implements Value{
 		public OperatorValue(String string_value, Operator operator){
-			this(ID.next(), operator);
+			this(operator);
 			assert(string_value.equals(operator.symbol())
 				|| string_value.equals(operator.expands_to()));
 		}
 	}
 
-	record SpecialFormValue(long id, SpecialForm value) implements Value{
+	record SpecialFormValue(SpecialForm value) implements Value{
 		public SpecialFormValue(String value_string, SpecialForm value){
-			this(ID.next(), value);
+			this(value);
 			assert(value_string.equals(value.getExpectedToken()));
 		}
 	}
 
-	record TypeValue(long id, Type value) implements Value{
+	record TypeValue(Type value) implements Value{
 		public TypeValue(String value_string, Type value){
-			this(ID.next(), value);
+			this(value);
 			assert(value_string.equals(Expr.type_to_string(value)));
 		}
 	}
+
+	record UserFunctionValue(
+		ListValue fn_body,
+		ListValue params,
+		Env env
+	) implements Value{}
 
 }

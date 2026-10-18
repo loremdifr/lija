@@ -1,14 +1,11 @@
 package values;
 
-import etc.ID;
-
 public record StringValue(
-	long id,
 	String value
 ) implements Value{
 
 	public StringValue(String value){
-		this(ID.next(), unescape(token_to_str(value)));
+		this.value = unescape(token_to_str(value));
 	}
 
 	public static String token_to_str(String token_str){

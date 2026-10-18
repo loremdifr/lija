@@ -127,7 +127,7 @@ final public class Expr{
 			case ListValue l          -> {
 				final var strings = new ArrayList<String>();
 				for(Value lisp_type : l.values()){
-					strings.add(lisp_type.toString());
+					strings.add(value_to_string(lisp_type));
 				}
 				final var str = String.join(" ", strings);
 				yield "("+str+")";

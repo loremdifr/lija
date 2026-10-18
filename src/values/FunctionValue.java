@@ -2,7 +2,6 @@ package values;
 
 import REPL.Env;
 import etc.FunctionSignature;
-import etc.ID;
 import etc.LambdaFunction;
 import exceptions.ArgumentCountMismatchException;
 import exceptions.ArgumentMismatchException;
@@ -11,27 +10,12 @@ import exceptions.BaseException;
 import java.util.ArrayList;
 
 public record FunctionValue(
-	long id,
 	LambdaFunction value,
 	FunctionSignature signature
 ) implements Value{
 
-	public FunctionValue(
-		LambdaFunction value,
-		FunctionSignature signature
-	){
+	public FunctionValue(LambdaFunction value){
 		this(
-			ID.next(),
-			value,
-			signature
-		);
-	}
-
-	public FunctionValue(
-		LambdaFunction value
-	){
-		this(
-			ID.next(),
 			value,
 			new FunctionSignature(
 				new ArrayList<>(),
