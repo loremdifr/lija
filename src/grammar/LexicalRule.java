@@ -1,5 +1,7 @@
 package grammar;
 
+import exceptions.MissingCloseDoubleQuoteException;
+import exceptions.MissingCloseSingleQuoteException;
 import tokenization.TokenType;
 
 import java.util.HashMap;
@@ -21,23 +23,23 @@ public enum LexicalRule{
 	),
 
 	//token separators
-	SEPARATOR_COMMA(",", TokenType.SEPARATOR),
+	SEPARATOR_COMMA(",",     TokenType.SEPARATOR),
 	SEPARATOR_SEMICOLON(";", TokenType.SEPARATOR),
 
 	//TODO: dot token?
 
 	//comments
-	COMMENT_LINE("//", "\n", TokenType.COMMENT_LINE),
-	COMMENT_BLOCK("/*", "*/", TokenType.COMMENT_BLOCK),
-	COMMENT_FORM("/#", WHITESPACES, TokenType.COMMENT_FORM),
+	COMMENT_LINE("//",  "\n",        TokenType.COMMENT_LINE),
+	COMMENT_BLOCK("/*", "*/",        TokenType.COMMENT_BLOCK, true),
+	COMMENT_FORM("/#",  WHITESPACES, TokenType.COMMENT_FORM),
 
 	//enclosers
-	PARENS_OPEN("(", TokenType.PARENS_OPEN),
-	PARENS_CLOSE(")", TokenType.PARENS_CLOSE),
-	BRACKET_OPEN("[", TokenType.BRACKET_OPEN),
+	PARENS_OPEN("(",   TokenType.PARENS_OPEN),
+	PARENS_CLOSE(")",  TokenType.PARENS_CLOSE),
+	BRACKET_OPEN("[",  TokenType.BRACKET_OPEN),
 	BRACKET_CLOSE("]", TokenType.BRACKET_CLOSE),
-	BRACE_OPEN("{", TokenType.BRACE_OPEN),
-	BRACE_CLOSE("}", TokenType.BRACE_CLOSE),
+	BRACE_OPEN("{",    TokenType.BRACE_OPEN),
+	BRACE_CLOSE("}",   TokenType.BRACE_CLOSE),
 
 	//operators
 	OPERATOR_ADD(Operator.ADD,                 TokenType.OPERATOR_ADD),
@@ -46,21 +48,21 @@ public enum LexicalRule{
 	OPERATOR_DIV(Operator.DIVIDE,              TokenType.OPERATOR_DIV),
 	OPERATOR_MOD(Operator.MODULO,              TokenType.OPERATOR_MOD),
 	OPERATOR_AND(Operator.AND,                 TokenType.OPERATOR_AND),
-	OPERATOR_OR(Operator.OR,                  TokenType.OPERATOR_OR),
+	OPERATOR_OR(Operator.OR,                   TokenType.OPERATOR_OR),
 	OPERATOR_NOT(Operator.NOT,                 TokenType.OPERATOR_NOT),
-	OPERATOR_GT(Operator.IS_GREATER,          TokenType.OPERATOR_GT),
+	OPERATOR_GT(Operator.IS_GREATER,           TokenType.OPERATOR_GT),
 	OPERATOR_GTE(Operator.IS_GREATER_OR_EQUAL, TokenType.OPERATOR_GTE),
-	OPERATOR_LT(Operator.IS_LESS,             TokenType.OPERATOR_LT),
+	OPERATOR_LT(Operator.IS_LESS,              TokenType.OPERATOR_LT),
 	OPERATOR_LTE(Operator.IS_LESS_OR_EQUAL,    TokenType.OPERATOR_LTE),
-	OPERATOR_EQ(Operator.IS_EQUAL,            TokenType.OPERATOR_EQ),
+	OPERATOR_EQ(Operator.IS_EQUAL,             TokenType.OPERATOR_EQ),
 	OPERATOR_NEQ(Operator.IS_NOT_EQUAL,        TokenType.OPERATOR_NEQ),
 
 	//literals for primitive types
-	NULL("null",  TokenType.NULL),
-	TRUE("true",  TokenType.TRUE),
-	FALSE("false", TokenType.FALSE),
-	STRING("\"", "\"", "\\\"", TokenType.STRING),
-	CHAR("'",  "'",  "\\'", TokenType.CHAR),
+	NULL   ("null",               TokenType.NULL),
+	TRUE   ("true",               TokenType.TRUE),
+	FALSE  ("false",              TokenType.FALSE),
+	STRING ("\"", "\"", "\\\"",   TokenType.STRING, true),
+	CHAR   ("'",    "'",  "\\'",  TokenType.CHAR,   true),
 
 	//int
 	INT(
@@ -90,6 +92,25 @@ public enum LexicalRule{
 	private final String[] until;
 	private final String[] unless;
 	private final TokenType produces;
+	private final boolean includes_until;
+
+	LexicalRule(
+		String[] from,
+		String[] contains,
+		String[] one_of,
+		String[] until,
+		String[] unless,
+		TokenType produces,
+		boolean includes_until
+	){
+		this.from     = from;
+		this.contains = contains;
+		this.one_of   = one_of;
+		this.until    = until;
+		this.unless   = unless;
+		this.produces = produces;
+		this.includes_until = includes_until;
+	}
 
 	LexicalRule(
 		String[] from,
@@ -99,16 +120,21 @@ public enum LexicalRule{
 		String[] unless,
 		TokenType produces
 	){
-		this.from = from;
-		this.contains = contains;
-		this.one_of = one_of;
-		this.until = until;
-		this.unless = unless;
-		this.produces = produces;
+		this(from, contains, one_of, until, unless, produces, false);
+	}
+
+	LexicalRule(
+		String from, String until, String unless,
+		TokenType produces, boolean includes_until
+	){
+		this(
+			new String[]{from}, null, null,
+			new String[]{until},
+			new String[]{unless}, produces, includes_until);
 	}
 
 	LexicalRule(String from, String until, String unless, TokenType produces){
-		this(new String[]{from}, null, null, new String[]{until}, new String[]{unless}, produces);
+		this(from, until, unless, produces, false);
 	}
 
 	LexicalRule(String from, String[] until, TokenType produces){
@@ -142,6 +168,25 @@ public enum LexicalRule{
 			&& one_of   == null;
 	}
 
+	public boolean is_finished(StringBuilder buffer){
+		if(is_single_symbol()) return true;
+
+
+		//TODO:
+		return true;
+	}
+
+	public void force_finish(StringBuilder buffer){
+		if(is_finished(buffer)) return;
+
+		switch(this){
+			//TODO: not sure..
+			case STRING -> throw new MissingCloseDoubleQuoteException();
+			case CHAR   -> throw new MissingCloseSingleQuoteException();
+			default     -> {}
+		}
+	}
+
 	//static
 
 	static final private int FROM_MAX_SIZE;
@@ -164,11 +209,16 @@ public enum LexicalRule{
 
 	}
 
-	static public LexicalRule by_starting_string(
-		String source, int offset
-	){
-		final var str = source.substring(offset, FROM_MAX_SIZE);
-		starting_strings.get(str);
+	static public LexicalRule by_starting_string(String str){
+		// finds all rules that apply,
+		// if more than one does, return null
+		// if only one applies, return it
+
+		// if the str is longer than FROM_MAX_SIZE, throw error!!!!!!!
+
+//		final var str = source.substring(offset, FROM_MAX_SIZE);
+//		starting_strings.get(str);
+		return null;
 	}
 
 }
