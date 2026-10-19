@@ -2,7 +2,7 @@ package tokenization;
 
 import exceptions.MissingCloseDoubleQuoteException;
 import exceptions.MissingCloseSingleQuoteException;
-import grammar.LexicalRules;
+import grammar.LexicalRule;
 
 import java.util.*;
 
@@ -18,7 +18,7 @@ public class Lexer{
 //	}
 
 //	private State state;
-	private LexicalRules.Rule state;
+	private LexicalRule current_rule;
 	final private ArrayList<String> lines;
 
 	//tokens
@@ -52,7 +52,7 @@ public class Lexer{
 		this.curr_pos     = 0;
 		this.token_line   = 0;
 		this.token_pos    = 0;
-		this.state        = State.START;
+		this.state        = null; // State.START;
 		this.buffer       = new StringBuilder();
 		this.tokens       = new ArrayList<>();
 
@@ -68,14 +68,8 @@ public class Lexer{
 
 	private SourceSpan get_span_from_buffer(){
 		return new SourceSpan(
-			new SourcePos(
-				token_line + token_line_offset,
-				token_pos
-			),
-			new SourcePos(
-				current_line + token_line_offset,
-				curr_pos
-			)
+			new SourcePos(token_line + token_line_offset, token_pos),
+			new SourcePos(current_line + token_line_offset, curr_pos)
 		);
 	}
 
@@ -107,41 +101,43 @@ public class Lexer{
 		var length = line.length();
 		while(curr_pos < length){
 
-			var prev_char = (curr_pos - 1 < 0) ? ' ' : line.charAt(curr_pos - 1);
-			var curr_char = line.charAt(curr_pos);
-			var next_char = (curr_pos < length - 1)
-				? line.charAt(curr_pos + 1) : ' ';
-
-			//TODO:
-			//enum dynamically generated..?
-			//START becomes null
-			//all the others from rules..
-			//maybe rules are enum?
+			//TODO: this should be by codepoint instead
+//			var prev_char = (curr_pos - 1 < 0) ? ' ' : line.charAt(curr_pos - 1);
+//			var curr_char = line.charAt(curr_pos);
+//			var next_char = (curr_pos < length - 1)
+//				? line.charAt(curr_pos + 1) : ' ';
 
 
 			switch(this.state){
-				case START -> {
+				case null -> {
 					buffer.append(curr_char);
 					curr_pos++;
+					current_rule = LexicalRule.by_starting_string(line, curr_pos);
 
-					switch(curr_char){
-						//TODO: reference grammar rules instead
-						case '\t','\f','\n','\r',' ' ->
-							submit_buffer(TokenType.WHITESPACE);
-						case ',',';' -> submit_buffer(TokenType.SEPARATOR);
-						case '(' -> submit_buffer(TokenType.PARENS_OPEN);
-						case ')' -> submit_buffer(TokenType.PARENS_CLOSE);
-						case '[' -> submit_buffer(TokenType.BRACKET_OPEN);
-						case ']' -> submit_buffer(TokenType.BRACKET_CLOSE);
-						case '{' -> submit_buffer(TokenType.BRACE_OPEN);
-						case '}' -> submit_buffer(TokenType.BRACE_CLOSE);
-
-						case '"'  -> state = State.IN_STRING;
-						case '\'' -> state = State.IN_CHAR;
-						case '/'  -> state = (next_char == '/')
-							? State.IN_COMMENTS : State.IN_SYMBOL;
-						default   -> state = State.IN_SYMBOL;
+					//should the buffer be submitted immediately?
+					if(current_rule.is_single_symbol()){
+						submit_buffer(current_rule.produces());
+						current_rule = null;
 					}
+
+//					switch(curr_char){
+//						//TODO: reference grammar rules instead
+//						case '\t','\f','\n','\r',' ' ->
+//							submit_buffer(TokenType.WHITESPACE);
+//						case ',',';' -> submit_buffer(TokenType.SEPARATOR);
+//						case '(' -> submit_buffer(TokenType.PARENS_OPEN);
+//						case ')' -> submit_buffer(TokenType.PARENS_CLOSE);
+//						case '[' -> submit_buffer(TokenType.BRACKET_OPEN);
+//						case ']' -> submit_buffer(TokenType.BRACKET_CLOSE);
+//						case '{' -> submit_buffer(TokenType.BRACE_OPEN);
+//						case '}' -> submit_buffer(TokenType.BRACE_CLOSE);
+//
+//						case '"'  -> state = State.IN_STRING;
+//						case '\'' -> state = State.IN_CHAR;
+//						case '/'  -> state = (next_char == '/')
+//							? State.IN_COMMENTS : State.IN_SYMBOL;
+//						default   -> state = State.IN_SYMBOL;
+//					}
 				}
 
 				case IN_SYMBOL -> {

@@ -18,6 +18,12 @@ final public class Expr{
 	static public final Set<String> alphanum;
 	static public final Set<String> whitespaces;
 
+ 	static public final String[] DIGITS;
+ 	static public final String[] LETTERS;
+ 	static public final String[] ALPHANUM;
+ 	static public final String[] WHITESPACES;
+
+
 	static {
 		whitespaces = Set.of(" ", "\t", "\n", "\r", "\f");
 		digits = Set.of("0","1","2","3","4","5","6","7","8","9");
@@ -41,6 +47,11 @@ final public class Expr{
 
 		letters = Collections.unmodifiableSet(tmp_letters);
 		alphanum = Collections.unmodifiableSet(tmp_alphanum);
+
+		DIGITS      = Expr.digits.toArray(String[]::new);
+		LETTERS     = Expr.letters.toArray(String[]::new);
+		ALPHANUM    = Expr.alphanum.toArray(String[]::new);
+		WHITESPACES = Expr.whitespaces.toArray(String[]::new);
 	}
 
 	private Expr(){ throw new UnsupportedOperationException(); }
