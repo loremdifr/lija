@@ -2,20 +2,23 @@ package tokenization;
 
 import exceptions.MissingCloseDoubleQuoteException;
 import exceptions.MissingCloseSingleQuoteException;
+import grammar.LexicalRules;
 
 import java.util.*;
 
 public class Lexer{
 
-	private enum State {
-		START,
-		IN_SYMBOL,
-		IN_CHAR,
-		IN_STRING,
-		IN_COMMENTS,
-	}
+	//TODO: use LexicalRules instead
+//	private enum State {
+//		START,
+//		IN_SYMBOL,
+//		IN_CHAR,
+//		IN_STRING,
+//		IN_COMMENTS,
+//	}
 
-	private State state;
+//	private State state;
+	private LexicalRules.Rule state;
 	final private ArrayList<String> lines;
 
 	//tokens
@@ -34,10 +37,10 @@ public class Lexer{
 
 	//TODO: these sets of symbols are all over the code
 	//TODO: these should be grabbable from GrammarRules now!
-	final private Set<Character> delimiters = Set.of(
-		'\t', '\r', '\n', ' ', '[', ']', '(', ')', '\'', ',',
-		'"', ';', '{', '}', '-', '/', '+', '*', '%', '!', '&', '^'
-	);
+//	final private Set<Character> delimiters = Set.of(
+//		'\t', '\r', '\n', ' ', '[', ']', '(', ')', '\'', ',',
+//		'"', ';', '{', '}', '-', '/', '+', '*', '%', '!', '&', '^'
+//	);
 
 	public Lexer(String input, int token_line_offset){
 
@@ -79,7 +82,9 @@ public class Lexer{
 	private void submit_buffer(Token token){
 		if(buffer.isEmpty()) return;
 
-		if(token.type() != TokenType.COMMENT
+		if(token.type() != TokenType.COMMENT_BLOCK
+		&& token.type() != TokenType.COMMENT_LINE
+		&& token.type() != TokenType.COMMENT_FORM
 		&& token.type() != TokenType.WHITESPACE){
 			tokens.add(token);
 		}
@@ -101,10 +106,19 @@ public class Lexer{
 	private void tokenize_line(String line){
 		var length = line.length();
 		while(curr_pos < length){
+
 			var prev_char = (curr_pos - 1 < 0) ? ' ' : line.charAt(curr_pos - 1);
 			var curr_char = line.charAt(curr_pos);
 			var next_char = (curr_pos < length - 1)
 				? line.charAt(curr_pos + 1) : ' ';
+
+			//TODO:
+			//enum dynamically generated..?
+			//START becomes null
+			//all the others from rules..
+			//maybe rules are enum?
+
+
 			switch(this.state){
 				case START -> {
 					buffer.append(curr_char);
@@ -112,10 +126,16 @@ public class Lexer{
 
 					switch(curr_char){
 						//TODO: reference grammar rules instead
-						case '\t','\f','\n','\r',' ',',',';' ->
+						case '\t','\f','\n','\r',' ' ->
 							submit_buffer(TokenType.WHITESPACE);
-						case '(', ')', '[', ']', '{', '}' ->
-							submit_buffer(TokenType.BRACE);
+						case ',',';' -> submit_buffer(TokenType.SEPARATOR);
+						case '(' -> submit_buffer(TokenType.PARENS_OPEN);
+						case ')' -> submit_buffer(TokenType.PARENS_CLOSE);
+						case '[' -> submit_buffer(TokenType.BRACKET_OPEN);
+						case ']' -> submit_buffer(TokenType.BRACKET_CLOSE);
+						case '{' -> submit_buffer(TokenType.BRACE_OPEN);
+						case '}' -> submit_buffer(TokenType.BRACE_CLOSE);
+
 						case '"'  -> state = State.IN_STRING;
 						case '\'' -> state = State.IN_CHAR;
 						case '/'  -> state = (next_char == '/')

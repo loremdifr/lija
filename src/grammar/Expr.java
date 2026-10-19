@@ -7,31 +7,40 @@ import values.*;
 import values.Value.*;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.Set;
-import java.util.stream.Collectors;
-import java.util.stream.IntStream;
-import java.util.stream.Stream;
 
 final public class Expr{
 
 	static public final Set<String> digits;
-	static public final Set<String> alphabets;
+	static public final Set<String> letters;
+	static public final Set<String> alphanum;
+	static public final Set<String> whitespaces;
 
 	static {
+		whitespaces = Set.of(" ", "\t", "\n", "\r", "\f");
 		digits = Set.of("0","1","2","3","4","5","6","7","8","9");
 
-		//valid characters are the alphabets, emojis, and underscore
-		alphabets = Stream.concat(
-			IntStream.rangeClosed(0, Character.MAX_CODE_POINT)
-				.filter((codepoint)
-					-> Character.isLetter(codepoint)
-					|| Character.isEmoji(codepoint))
-				.mapToObj(Character::toString),
-			Stream.of(
-				"_",
-				"."  //TODO: allowed dot until we add proper modules!
-			)
-		).collect(Collectors.toSet());
+		var tmp_letters = new HashSet<String>();
+		for(
+			int codepoint = 0;
+			codepoint <= Character.MAX_CODE_POINT;
+			codepoint++
+		){
+			if(Character.isLetter(codepoint)
+			|| Character.isEmojiPresentation(codepoint)){
+				tmp_letters.add(Character.toString(codepoint));
+			}
+		}
+		tmp_letters.add("_");
+		tmp_letters.add("."); //TODO: allowed dot until we add proper modules!
+
+		var tmp_alphanum = new HashSet<>(tmp_letters);
+		tmp_alphanum.addAll(digits);
+
+		letters = Collections.unmodifiableSet(tmp_letters);
+		alphanum = Collections.unmodifiableSet(tmp_alphanum);
 	}
 
 	private Expr(){ throw new UnsupportedOperationException(); }
@@ -201,7 +210,7 @@ final public class Expr{
 	static private boolean is_symbol(String text){
 		for(int i = 0; i < text.length(); i++){
 			final var curr_char = text.substring(i, i+1);
-			if(!alphabets.contains(curr_char)){
+			if(!letters.contains(curr_char)){
 				//numbers can appear in symbols after the first one
 				if(i > 0 && digits.contains(curr_char)) continue;
 				return false;
