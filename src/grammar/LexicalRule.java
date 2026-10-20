@@ -2,8 +2,10 @@ package grammar;
 
 import exceptions.MissingCloseDoubleQuoteException;
 import exceptions.MissingCloseSingleQuoteException;
+import exceptions.SyntaxErrorException;
 import tokenization.TokenType;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 
 import static grammar.Expr.*;
@@ -103,12 +105,12 @@ public enum LexicalRule{
 		TokenType produces,
 		boolean includes_until
 	){
-		this.from     = from;
-		this.contains = contains;
-		this.one_of   = one_of;
-		this.until    = until;
-		this.unless   = unless;
-		this.produces = produces;
+		this.from     = from     == null ? new String[]{} : from;
+		this.contains = contains == null ? new String[]{} : contains;
+		this.one_of   = one_of   == null ? new String[]{} : one_of;
+		this.until    = until    == null ? new String[]{} : until;
+		this.unless   = unless   == null ? new String[]{} : unless;
+		this.produces = produces; //TODO: throw if null
 		this.includes_until = includes_until;
 	}
 
@@ -128,55 +130,100 @@ public enum LexicalRule{
 		TokenType produces, boolean includes_until
 	){
 		this(
-			new String[]{from}, null, null,
+			new String[]{from}, new String[]{}, new String[]{},
 			new String[]{until},
 			new String[]{unless}, produces, includes_until);
 	}
 
-	LexicalRule(String from, String until, String unless, TokenType produces){
-		this(from, until, unless, produces, false);
-	}
+//	LexicalRule(String from, String until, String unless, TokenType produces){
+//		this(from, until, unless, produces, false);
+//	}
 
 	LexicalRule(String from, String[] until, TokenType produces){
-		this(new String[]{from}, null, null, until, null, produces);
+		this(new String[]{from}, new String[]{}, new String[]{}, until, new String[]{}, produces);
+	}
+
+	LexicalRule(String from, String until, TokenType produces, boolean includes_until){
+		this(new String[]{from}, new String[]{}, new String[]{}, new String[]{until}, new String[]{}, produces, includes_until);
 	}
 
 	LexicalRule(String from, String until, TokenType produces){
-		this(new String[]{from}, null, null, new String[]{until}, null, produces);
+		this(from, until, produces, false);
 	}
 
 	LexicalRule(String symbol, TokenType produces){
-		this(new String[]{symbol}, null, null, null, null, produces);
+		this(new String[]{symbol}, new String[]{}, new String[]{}, new String[]{}, new String[]{}, produces);
 	}
 
 	LexicalRule(Operator o, TokenType produces){
 		this(o.symbol(), produces);
 	}
 
+	//TODO: these should all be used?
 	public String[]  from()     { return from;     }
 	public String[]  contains() { return contains; }
 	public String[]  one_of()   { return one_of;   }
 	public String[]  until()    { return until;    }
 	public String[]  unless()   { return unless;   }
+
+	public boolean includes_until() { return includes_until; }
 	public TokenType produces() { return produces; }
 
 	public boolean is_single_symbol(){
-		return from     != null
-			&& until    == null
-			&& contains == null
-			&& unless   == null
-			&& one_of   == null;
+		return from.length > 0
+			&& until.length    == 0
+			&& contains.length == 0
+			&& unless.length   == 0
+			&& one_of.length   == 0;
 	}
 
-	public boolean is_finished(StringBuilder buffer){
+	static boolean ends_with_any(String buffer, String[] endings){
+		for(var ending : endings){
+			if(buffer.endsWith(ending)) return true;
+		}
+		return false;
+	}
+
+	//TODO: this could perform a LOT better if we had state of the buffer as we
+	//      append to it, because we could validate as the buffer grows.
+	//      not sure if it really matters as we only really validate once we reach
+	//      the end.
+	public boolean is_finished(String buffer){
 		if(is_single_symbol()) return true;
+		//TODO: assert() that the starting actually matches!
 
+		if(until.length == 0) return true;
 
-		//TODO:
+		if(!ends_with_any(buffer, until)) return false;
+		if(ends_with_any(buffer, unless)) return false;
+
+		//validate one_of
+		for(final var needle : one_of){
+			final var where = buffer.indexOf(needle);
+			if(where == -1) continue;
+
+			//check if it's only once!
+			final var without_it = buffer.replaceFirst(needle, "");
+			if(without_it.contains(needle)){
+				//TODO: throw error because it doesn't conform to the rule!
+			}
+		}
+
+		//validate valid chars
+		if(contains.length > 0){
+			var remaining = buffer;
+			for(final var valid_substr : contains){
+				remaining = remaining.replaceAll(valid_substr, "");
+			}
+			if(!remaining.isEmpty()){
+				//TODO: throw error because it contains unexpected characters!
+			}
+		}
+
 		return true;
 	}
 
-	public void force_finish(StringBuilder buffer){
+	public void force_finish(String buffer){
 		if(is_finished(buffer)) return;
 
 		switch(this){
@@ -190,15 +237,19 @@ public enum LexicalRule{
 	//static
 
 	static final private int FROM_MAX_SIZE;
-	static final HashMap<String, LexicalRule> starting_strings;
+	static final HashMap<String, ArrayList<LexicalRule>> by_starting_string;
 
 	static {
-		starting_strings = new HashMap<>();
+		by_starting_string = new HashMap<>();
 		int from_max_size = 0;
 
 		for(final var rule : values()){
 			for(final var from : rule.from){
-				starting_strings.put(from, rule);
+				var rules = by_starting_string.getOrDefault(
+					from, new ArrayList<>()
+				);
+				rules.add(rule);
+				by_starting_string.put(from, rules);
 			}
 
 			if(from_max_size < rule.from().length){
@@ -206,19 +257,39 @@ public enum LexicalRule{
 			}
 		}
 		FROM_MAX_SIZE = from_max_size;
-
 	}
 
-	static public LexicalRule by_starting_string(String str){
-		// finds all rules that apply,
-		// if more than one does, return null
-		// if only one applies, return it
+	/**
+	 * returns null if more than one rule applies. call it with a longer String
+	 * param to narrow down the possible rules until one applies.
+	 * if no rules at all apply, throws syntax error exception.
+	 */
+	static public LexicalRule by_starting_string(String str)
+	throws SyntaxErrorException{
+		//TODO: make this smarter by storing the last matched rule somehow?
+		if(str.length() > FROM_MAX_SIZE){
+			throw new SyntaxErrorException("I don't know about this, boss.");
+		}
 
-		// if the str is longer than FROM_MAX_SIZE, throw error!!!!!!!
+		//TODO: this doesn't work for example for "123"
+		//      it can't narrow it down into an int until it finds the first space
+		//      but it also it doesn't match because it's checking "123",
+		//      instead of just "1"... how can we fix this?
+		//      need state for narrowing somehow...? or a set of candidates?
+		//      or should it just try every single str substring in descending order?
+		ArrayList<LexicalRule> rules = null;
+		for(var i = str.length(); i > 0; i--){
+			final var try_str = str.substring(0, i);
+			rules = by_starting_string.get(try_str);
+			if(rules != null && !rules.isEmpty()) break;
+		}
+		if(rules == null || rules.isEmpty()){
+			//throw error, nothing ever matched!
+			throw new SyntaxErrorException("Could not match any known syntax.");
+		}
 
-//		final var str = source.substring(offset, FROM_MAX_SIZE);
-//		starting_strings.get(str);
-		return null;
+		if(rules.size() > 1) return null;
+		return rules.getFirst();
 	}
 
 }
