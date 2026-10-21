@@ -36,7 +36,7 @@ final public class Evaluator{
 
 	// methods
 	static public SourceSpan top_stack_frame(){
-		return stack_trace.getFirst();
+		return stack_trace.isEmpty() ? null : stack_trace.getFirst();
 	}
 	static public Deque<SourceSpan> stack_trace(){
 		return stack_trace;

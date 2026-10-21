@@ -3,6 +3,8 @@ package tokenization;
 public enum TokenType{
 	WHITESPACE,
 	SEPARATOR,
+	SEPARATOR_COMMA,
+	SEPARATOR_SEMICOLON,
 
 	PARENS_OPEN,
 	PARENS_CLOSE,

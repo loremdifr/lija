@@ -5,8 +5,9 @@ import exceptions.MissingCloseSingleQuoteException;
 import exceptions.SyntaxErrorException;
 import tokenization.TokenType;
 
-import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Set;
 
 import static grammar.Expr.*;
 
@@ -15,61 +16,54 @@ import static grammar.Expr.*;
 public enum LexicalRule{
 
 	//whitespce
-	WHITESPACE(
-		WHITESPACES,
-		WHITESPACES,
-		null,
-		null,
-		null,
-		TokenType.WHITESPACE
-	),
+	WHITESPACE(WHITESPACES, TokenType.WHITESPACE),
 
 	//token separators
-	SEPARATOR_COMMA(",",     TokenType.SEPARATOR),
-	SEPARATOR_SEMICOLON(";", TokenType.SEPARATOR),
+	SEPARATOR_COMMA     (",", TokenType.SEPARATOR_COMMA    ),
+	SEPARATOR_SEMICOLON (";", TokenType.SEPARATOR_SEMICOLON),
 
 	//TODO: dot token?
 
 	//comments
-	COMMENT_LINE("//",  "\n",        TokenType.COMMENT_LINE),
+	COMMENT_LINE ("//", "\n",        TokenType.COMMENT_LINE),
 	COMMENT_BLOCK("/*", "*/",        TokenType.COMMENT_BLOCK, true),
-	COMMENT_FORM("/#",  WHITESPACES, TokenType.COMMENT_FORM),
+	COMMENT_FORM ("/#", WHITESPACES, TokenType.COMMENT_FORM),
 
 	//enclosers
-	PARENS_OPEN("(",   TokenType.PARENS_OPEN),
-	PARENS_CLOSE(")",  TokenType.PARENS_CLOSE),
-	BRACKET_OPEN("[",  TokenType.BRACKET_OPEN),
-	BRACKET_CLOSE("]", TokenType.BRACKET_CLOSE),
-	BRACE_OPEN("{",    TokenType.BRACE_OPEN),
-	BRACE_CLOSE("}",   TokenType.BRACE_CLOSE),
+	PARENS_OPEN   ("(", TokenType.PARENS_OPEN  ),
+	PARENS_CLOSE  (")", TokenType.PARENS_CLOSE ),
+	BRACKET_OPEN  ("[", TokenType.BRACKET_OPEN ),
+	BRACKET_CLOSE ("]", TokenType.BRACKET_CLOSE),
+	BRACE_OPEN    ("{", TokenType.BRACE_OPEN   ),
+	BRACE_CLOSE   ("}", TokenType.BRACE_CLOSE  ),
 
 	//operators
-	OPERATOR_ADD(Operator.ADD,                 TokenType.OPERATOR_ADD),
-	OPERATOR_SUB(Operator.SUBTRACT,            TokenType.OPERATOR_SUB),
-	OPERATOR_MUL(Operator.MULTIPLY,            TokenType.OPERATOR_MUL),
-	OPERATOR_DIV(Operator.DIVIDE,              TokenType.OPERATOR_DIV),
-	OPERATOR_MOD(Operator.MODULO,              TokenType.OPERATOR_MOD),
-	OPERATOR_AND(Operator.AND,                 TokenType.OPERATOR_AND),
-	OPERATOR_OR(Operator.OR,                   TokenType.OPERATOR_OR),
-	OPERATOR_NOT(Operator.NOT,                 TokenType.OPERATOR_NOT),
-	OPERATOR_GT(Operator.IS_GREATER,           TokenType.OPERATOR_GT),
-	OPERATOR_GTE(Operator.IS_GREATER_OR_EQUAL, TokenType.OPERATOR_GTE),
-	OPERATOR_LT(Operator.IS_LESS,              TokenType.OPERATOR_LT),
-	OPERATOR_LTE(Operator.IS_LESS_OR_EQUAL,    TokenType.OPERATOR_LTE),
-	OPERATOR_EQ(Operator.IS_EQUAL,             TokenType.OPERATOR_EQ),
-	OPERATOR_NEQ(Operator.IS_NOT_EQUAL,        TokenType.OPERATOR_NEQ),
+	OPERATOR_ADD (Operator.ADD,                 TokenType.OPERATOR_ADD),
+	OPERATOR_SUB (Operator.SUBTRACT,            TokenType.OPERATOR_SUB),
+	OPERATOR_MUL (Operator.MULTIPLY,            TokenType.OPERATOR_MUL),
+	OPERATOR_DIV (Operator.DIVIDE,              TokenType.OPERATOR_DIV),
+	OPERATOR_MOD (Operator.MODULO,              TokenType.OPERATOR_MOD),
+	OPERATOR_AND (Operator.AND,                 TokenType.OPERATOR_AND),
+	OPERATOR_OR  (Operator.OR,                  TokenType.OPERATOR_OR ),
+	OPERATOR_NOT (Operator.NOT,                 TokenType.OPERATOR_NOT),
+	OPERATOR_GT  (Operator.IS_GREATER,          TokenType.OPERATOR_GT ),
+	OPERATOR_GTE (Operator.IS_GREATER_OR_EQUAL, TokenType.OPERATOR_GTE),
+	OPERATOR_LT  (Operator.IS_LESS,             TokenType.OPERATOR_LT ),
+	OPERATOR_LTE (Operator.IS_LESS_OR_EQUAL,    TokenType.OPERATOR_LTE),
+	OPERATOR_EQ  (Operator.IS_EQUAL,            TokenType.OPERATOR_EQ ),
+	OPERATOR_NEQ (Operator.IS_NOT_EQUAL,        TokenType.OPERATOR_NEQ),
 
 	//literals for primitive types
 	NULL   ("null",               TokenType.NULL),
 	TRUE   ("true",               TokenType.TRUE),
 	FALSE  ("false",              TokenType.FALSE),
 	STRING ("\"", "\"", "\\\"",   TokenType.STRING, true),
-	CHAR   ("'",    "'",  "\\'",  TokenType.CHAR,   true),
+	CHAR   ("'",  "'",  "\\'",    TokenType.CHAR,   true),
 
 	//int
 	INT(
 		new String[]{"+","-","0","1","2","3","4","5","6","7","8","9","0"},
-		DIGITS, null, null, null, TokenType.INT),
+		DIGITS, WHITESPACES, TokenType.INT),
 
 	//float
 	FLOAT(
@@ -77,13 +71,16 @@ public enum LexicalRule{
 		new String[]{".","0","1","2","3","4","5","6","7","8","9","0"},
 		new String[]{"."},
 		new String[]{"f"},
-		null,
+		WHITESPACES,
 		TokenType.FLOAT),
 
 	//symbol
 	SYMBOL(
-		LETTERS, ALPHANUM,
-		null, null, null,
+		LETTERS,
+		ALPHANUM,
+		new String[]{},
+		WHITESPACES,
+		new String[]{},
 		TokenType.SYMBOL),
 
 	;
@@ -135,12 +132,16 @@ public enum LexicalRule{
 			new String[]{unless}, produces, includes_until);
 	}
 
-//	LexicalRule(String from, String until, String unless, TokenType produces){
-//		this(from, until, unless, produces, false);
-//	}
+	LexicalRule(String from, String until, String unless, TokenType produces){
+		this(from, until, unless, produces, false);
+	}
 
 	LexicalRule(String from, String[] until, TokenType produces){
 		this(new String[]{from}, new String[]{}, new String[]{}, until, new String[]{}, produces);
+	}
+
+	LexicalRule(String[] from, String[] contains, String[] until, TokenType produces){
+		this(from, contains, new String[]{}, until, new String[]{}, produces);
 	}
 
 	LexicalRule(String from, String until, TokenType produces, boolean includes_until){
@@ -149,6 +150,10 @@ public enum LexicalRule{
 
 	LexicalRule(String from, String until, TokenType produces){
 		this(from, until, produces, false);
+	}
+
+	LexicalRule(String[] symbols, TokenType produces){
+		this(symbols, new String[]{}, new String[]{}, new String[]{}, new String[]{}, produces);
 	}
 
 	LexicalRule(String symbol, TokenType produces){
@@ -192,10 +197,8 @@ public enum LexicalRule{
 		if(is_single_symbol()) return true;
 		//TODO: assert() that the starting actually matches!
 
-		if(until.length == 0) return true;
-
-		if(!ends_with_any(buffer, until)) return false;
 		if(ends_with_any(buffer, unless)) return false;
+		if(!ends_with_any(buffer, until)) return false;
 
 		//validate one_of
 		for(final var needle : one_of){
@@ -236,8 +239,11 @@ public enum LexicalRule{
 
 	//static
 
+	// NOTE: must map to a set to ensure it doesn't have repeated rules,
+	// this is important because we check to see if it has exactly
+	// one rule to know if it matched a rule precisely.
+	static final HashMap<String, Set<LexicalRule>> by_starting_string;
 	static final private int FROM_MAX_SIZE;
-	static final HashMap<String, ArrayList<LexicalRule>> by_starting_string;
 
 	static {
 		by_starting_string = new HashMap<>();
@@ -245,16 +251,27 @@ public enum LexicalRule{
 
 		for(final var rule : values()){
 			for(final var from : rule.from){
-				var rules = by_starting_string.getOrDefault(
-					from, new ArrayList<>()
-				);
-				rules.add(rule);
-				by_starting_string.put(from, rules);
+				// every from symbol is broken up into all its smaller
+				// versions.
+				// for example, true becomes t, tr, tru, and true
+				// this is because we can't be sure until all the characters are
+				// processed, we need to see at least that 4 characters before
+				// we can be sure it's not a boolean and it's just another symbol.
+
+				for(int i = 1; i <= from.length(); i++){
+					final var from_substr = from.substring(0, i);
+					var rules = by_starting_string.getOrDefault(
+						from_substr, new HashSet<>()
+					);
+					rules.add(rule);
+					by_starting_string.put(from_substr, rules);
+				}
+
+				if(from_max_size < from.length()){
+					from_max_size = from.length();
+				}
 			}
 
-			if(from_max_size < rule.from().length){
-				from_max_size = rule.from().length;
-			}
 		}
 		FROM_MAX_SIZE = from_max_size;
 	}
@@ -271,25 +288,25 @@ public enum LexicalRule{
 			throw new SyntaxErrorException("I don't know about this, boss.");
 		}
 
-		//TODO: this doesn't work for example for "123"
-		//      it can't narrow it down into an int until it finds the first space
-		//      but it also it doesn't match because it's checking "123",
-		//      instead of just "1"... how can we fix this?
-		//      need state for narrowing somehow...? or a set of candidates?
-		//      or should it just try every single str substring in descending order?
-		ArrayList<LexicalRule> rules = null;
-		for(var i = str.length(); i > 0; i--){
-			final var try_str = str.substring(0, i);
-			rules = by_starting_string.get(try_str);
-			if(rules != null && !rules.isEmpty()) break;
-		}
+//		Set<LexicalRule> rules = null;
+//		for(var i = str.length(); i > 0; i--){
+//			final var try_str = str.substring(0, i);
+//			rules = by_starting_string.get(try_str);
+//			if(rules != null && !rules.isEmpty()) break;
+//		}
+		final var rules = by_starting_string.get(str);
 		if(rules == null || rules.isEmpty()){
 			//throw error, nothing ever matched!
 			throw new SyntaxErrorException("Could not match any known syntax.");
 		}
 
 		if(rules.size() > 1) return null;
-		return rules.getFirst();
+		return rules.toArray(LexicalRule[]::new)[0];
+	}
+
+	static public String token_type_to_string(TokenType token_type){
+		//TODO:
+		return "//TODO:";
 	}
 
 }

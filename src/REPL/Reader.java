@@ -24,6 +24,10 @@ final public class Reader{
 
 	private Reader(){ throw new UnsupportedOperationException(); }
 
+	static public Token get_last_token(){
+		return tokens.get(Math.max(token_index - 1, 0));
+	}
+
 	static public SourceSpan get_source_span(Value val){
 		return source_map.get(val);
 	}
@@ -57,7 +61,7 @@ final public class Reader{
 		final var curr_token = next();
 
 		// try grammar rules
-		final var grammar_rule = SyntacticRule.from_string(curr_token.str());
+		final var grammar_rule = SyntacticRule.from_token(curr_token);
 
 		// no matching rule, read atom
 		if(grammar_rule == null){
@@ -86,12 +90,12 @@ final public class Reader{
 		return list;
 	}
 
-	static private ArrayList<Value> read_until(String expected_str){
+	static private ArrayList<Value> read_until(TokenType expected){
 	 	final var forms = new ArrayList<Value>();
 
 		try{
 			while(true){
-				if(peek().str().equals(expected_str)){
+				if(peek().type().equals(expected)){
 					next(); //skip close parens
 					break;
 				}
@@ -99,9 +103,9 @@ final public class Reader{
 			}
 
 		}catch(BraceMismatchException e){
-			throw new BraceMismatchException(expected_str, e.received());
+			throw new BraceMismatchException(expected, e.received());
 		}catch(IndexOutOfBoundsException e){
-			throw new BraceMismatchException(expected_str, null);
+			throw new BraceMismatchException(expected, null);
 		}
 
 	 	return forms;
@@ -110,14 +114,13 @@ final public class Reader{
 
 	static private Value read_atom(Token curr_token)
 	throws BraceMismatchException{
-		final var token_str = curr_token.str();
 
 		// is this an unexpected closing Brace?
-		final var pairing_brace = SyntacticRule.matching_pair(token_str);
+		final var pairing_brace = SyntacticRule.matching_pair(curr_token.type());
 		if(pairing_brace != null){
-			throw new BraceMismatchException(null, token_str );
+			throw new BraceMismatchException(null, curr_token.type());
 		}
-		return Expr.string_to_value(token_str);
+		return Expr.string_to_value(curr_token.str());
 	}
 
 }

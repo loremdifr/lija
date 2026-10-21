@@ -80,7 +80,12 @@ public class Lexer{
 				// iteratively query rules with more characters until one is narrowed
 				current_rule = LexicalRule.by_starting_string(buffer.toString());
 
-			}else if(current_rule.is_finished(buffer.toString())){
+			}
+
+			//NOTE: purposefully outside an else branch,
+			//      some rules are finished immediately
+			if(current_rule != null
+			&& current_rule.is_finished(buffer.toString())){
 				submit_buffer(current_rule.produces());
 				current_rule = null;
 			}

@@ -27,16 +27,23 @@ final public class Printer{
 	static public void print_exception(List<String> source_lines, BaseException e){
 		// TODO: we should make sure we print the surrounding context
 
-		//TODO: grab the top of the stack
+		//TODO: the stack can be empty if the exception comes from the reader!
 		//TODO: grab the binding definition?
-		final var top_stack_frame = Evaluator.top_stack_frame();
+
+		//check if the evaluator stack is empty
+		//otherwise check if the reader stack is empty
+		final var top_stack_frame   = Evaluator.top_stack_frame();
+		final var reader_last_token = Reader.get_last_token();
+		final var source_span       = top_stack_frame == null
+			? reader_last_token.span() : top_stack_frame;
+
 		final var line = source_lines.get(
-			top_stack_frame.from().line()
+			source_span.from().line()
 		);
 
 		//error highlight
-		final var from = top_stack_frame.from();
-		final var to   = top_stack_frame.to();
+		final var from = source_span.from();
+		final var to   = source_span.to();
 		final var in_same_line = to.line() == from.line();
 		final var cols_before  = from.column();
 		final var cols_after   = in_same_line

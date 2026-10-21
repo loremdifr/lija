@@ -23,7 +23,6 @@ final public class Expr{
  	static public final String[] ALPHANUM;
  	static public final String[] WHITESPACES;
 
-
 	static {
 		whitespaces = Set.of(" ", "\t", "\n", "\r", "\f");
 		digits = Set.of("0","1","2","3","4","5","6","7","8","9");
@@ -34,10 +33,16 @@ final public class Expr{
 			codepoint <= Character.MAX_CODE_POINT;
 			codepoint++
 		){
-			if(Character.isLetter(codepoint)
-			|| Character.isEmojiPresentation(codepoint)){
+			if(codepoint >= 'a' && codepoint <= 'z'){
 				tmp_letters.add(Character.toString(codepoint));
 			}
+//			if(Character.isLetter(codepoint)){
+//				tmp_letters.add(Character.toString(codepoint));
+//			}
+//			if(Character.isAlphabetic(codepoint))
+//			|| Character.isEmojiPresentation(codepoint)){
+//				tmp_letters.add(Character.toString(codepoint));
+//			}
 		}
 		tmp_letters.add("_");
 		tmp_letters.add("."); //TODO: allowed dot until we add proper modules!
