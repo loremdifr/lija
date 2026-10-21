@@ -3,19 +3,42 @@ package grammar;
 import tokenization.Token;
 import tokenization.TokenType;
 
-import java.util.HashMap;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
 
 public class LexerTable{
 
-	public interface Rule{}
-	record StaticRule(String symbol) implements Rule{}
-	record SymbolRule(String[] from, String[] contains) implements Rule{}
-	record FunctionRule() implements Rule{}
+	public sealed interface Rule permits
+		StaticRule,
+		SymbolRule,
+		FunctionRule,
+		RangeRule,
+		PatternRule,
+		NumericRule {
+
+		TokenType emits();
+	}
+
+	record StaticRule(TokenType emits, String symbol) implements Rule{}
+	record SymbolRule(TokenType emits, String[] from, String[] contains) implements Rule{}
+	record FunctionRule(TokenType emits) implements Rule{}
 	record RangeRule(
-		String from, String until, String escape_char, boolean nests
+		TokenType emits,
+		String from,
+		String until,
+		String escape_char,
+		boolean nests
+	) implements Rule{}
+
+	record PatternRule(
+		TokenType emits,
+		ArrayList<String[]> pattern
 	) implements Rule{}
 
 	record NumericRule(
+		TokenType emits,
 		String prefix,
 		String separator,
 		String fraction,
@@ -24,16 +47,48 @@ public class LexerTable{
 	) implements Rule{}
 
 
-	static HashMap<Rule, TokenType> rules;
+	static HashSet<Rule> rules;
+
+	static final String[] sign;
+	static final String[] digits;
+	static final String[] letters;
+	static final String[] alnum;
+	static final String[] whitespaces;
 
 	static{
-		rules = new HashMap<>();
+		var tmp_letters = new HashSet<String>();
+		for(
+			int codepoint = 0;
+			codepoint <= Character.MAX_CODE_POINT;
+			codepoint++
+		){
+			//easier to debug with just a-z
+			if(codepoint >= 'a' && codepoint <= 'z'){
+				tmp_letters.add(Character.toString(codepoint));
+			}
+//			if(Character.isLetter(codepoint)){
+//				tmp_letters.add(Character.toString(codepoint));
+//			}
+//			if(Character.isAlphabetic(codepoint))
+//			|| Character.isEmojiPresentation(codepoint)){
+//				tmp_letters.add(Character.toString(codepoint));
+//			}
+		}
+		tmp_letters.add("_");
+		tmp_letters.add("."); //TODO: allowed dot until we add proper modules!
 
-		final var sign        = new String[]{"", "+", "-"};
-		final var digits      = new String[]{}; //TODO:
-		final var letters     = new String[]{}; //TODO:
-		final var alnum       = new String[]{}; //TODO:
-		final var whitespaces = new String[]{}; //TODO:
+
+		// init charsets
+		whitespaces = new String[]{" ", "\t", "\n", "\r", "\f"};
+		sign        = new String[]{"", "+", "-"};
+		digits      = new String[]{"0", "1", "2", "3", "4", "5", "6", "7", "8", "9"};
+		letters     = tmp_letters.toArray(String[]::new);
+
+		tmp_letters.addAll(List.of(digits));
+		alnum = Collections.unmodifiableSet(tmp_letters).toArray(String[]::new);
+
+		// rules
+		rules = new HashSet<>();
 
 		//whitespce
 		add_symbol(TokenType.WHITESPACE, whitespaces, whitespaces);
@@ -46,7 +101,7 @@ public class LexerTable{
 		//TODO: dot token?
 
 		//comments
-		add_range(TokenType.COMMENT_LINE, "//", "\n", null, true);
+		add_range(TokenType.COMMENT_LINE,  "//", "\n", null, true);
 		add_range(TokenType.COMMENT_BLOCK, "/*", "*/", null, true);
 //		COMMENT_FORM ("/#", WHITESPACES, TokenType.COMMENT_FORM),
 
@@ -80,32 +135,32 @@ public class LexerTable{
 		add_static(TokenType.TRUE, "true");
 		add_static(TokenType.FALSE, "false");
 		add_range(TokenType.STRING, "\"", "\"", "\\", false);
-		add_range(TokenType.CHAR, "'", "'", "\\", false);
+		add_range(TokenType.CHAR,   "'",  "'",  "\\", false);
 
 		//int
-		add_num(TokenType.INT, "@sign", "@digits");
+		add_pattern(TokenType.INT, "@sign", "@digits");
 
 		//floats
-		add_num(TokenType.FLOAT, "@sign", "@digits", ".", "@digits");
-		add_num(TokenType.FLOAT, "@sign", ".", "@digits");
-		add_num(TokenType.FLOAT, "@sign", "@digits", ".");
+		add_pattern(TokenType.FLOAT, "@sign", "@digits", ".", "@digits");
+		add_pattern(TokenType.FLOAT, "@sign", ".", "@digits");
+		add_pattern(TokenType.FLOAT, "@sign", "@digits", ".");
 
-		add_num(TokenType.FLOAT, "@sign", "@digits", ".", "@digits", "f");
-		add_num(TokenType.FLOAT, "@sign", ".", "@digits", "f");
-		add_num(TokenType.FLOAT, "@sign", "@digits", ".", "f");
+		add_pattern(TokenType.FLOAT, "@sign", "@digits", ".", "@digits", "f");
+		add_pattern(TokenType.FLOAT, "@sign", ".", "@digits", "f");
+		add_pattern(TokenType.FLOAT, "@sign", "@digits", ".", "f");
 
 		//symbol
 		add_symbol(TokenType.SYMBOL, letters, alnum);
 	}
 
 	static public void add_static(TokenType emits, String symbol){
-		//TODO:
+		rules.add(new StaticRule(emits, symbol));
 	}
 
 	static public void add_symbol(
 		TokenType emits, String[] from, String[] contains
 	){
-		//TODO:
+		rules.add(new SymbolRule(emits, from, contains));
 	}
 
 	static public void add_range(
@@ -115,15 +170,54 @@ public class LexerTable{
 		String escape_char,
 		boolean nests
 	){
-		//TODO:
+		rules.add(new RangeRule(
+			emits, from, until, escape_char, nests
+		));
 	}
 
-	static public void add_num(TokenType emits, String ...pattern){
-		//TODO:
+	static public void add_pattern(TokenType emits, String ...pattern){
+		var pattern_arr = new ArrayList<String[]>();
+		for(var part : pattern){
+			final var part_arr = switch(part){
+				case "@sign"        -> sign;
+				case "@digits"      -> digits;
+				case "@letters"     -> letters;
+				case "@alnum"       -> alnum;
+				case "@whitespaces" -> whitespaces;
+				default -> new String[]{part};
+			};
+			pattern_arr.add(part_arr);
+
+		}
+		rules.add(new PatternRule(emits, pattern_arr));
 	}
 
 	static public void add_fn(){
 		//TODO:
+	}
+
+//	static public void rule_matches(Rule rule, String str){
+//		switch(rule){
+//			case NumericRule _ -> {}
+//			case StaticRule _ -> {}
+//			case SymbolRule _ -> {}
+//			case FunctionRule _ -> {}
+//			case PatternRule _ -> {}
+//			case RangeRule _ -> {}
+//		}
+//	}
+
+	static public ArrayList<Rule> matching_rules(String str){
+		//given a string, outputs a list of which rules match it
+		//TODO:
+		return new ArrayList<>(){};
+	}
+
+	static public TokenType resolve(ArrayList<Rule> rules){
+		//given a set of rules, resolve which one wins
+		//TODO:
+		return TokenType.WHITESPACE;
+
 	}
 
 

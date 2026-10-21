@@ -1,12 +1,14 @@
 package tokenization;
 
-import grammar.LexicalRule;
+import grammar.LexerTable;
+//import grammar.LexicalRule;
+import static grammar.LexerTable.*;
 
 import java.util.*;
 
 public class Lexer{
 
-	private LexicalRule current_rule;
+	private ArrayList<Rule> matching_rules;
 	final private ArrayList<String> lines;
 
 	//tokens
@@ -33,9 +35,9 @@ public class Lexer{
 		this.curr_pos     = 0;
 		this.token_line   = 0;
 		this.token_pos    = 0;
-		this.current_rule = null;
 		this.buffer       = new StringBuilder();
 		this.tokens       = new ArrayList<>();
+		this.matching_rules = new ArrayList<>();
 
 		//TODO: we want commas and semicolons to be optional,
 		//      but when they're used they're checked:
@@ -76,19 +78,15 @@ public class Lexer{
 			buffer.append(curr_char);
 			curr_pos++;
 
-			if(current_rule == null){
-				// iteratively query rules with more characters until one is narrowed
-				current_rule = LexicalRule.by_starting_string(buffer.toString());
-
+			final var new_rules = LexerTable.matching_rules(buffer);
+			if(new_rules.isEmpty() && !matching_rules.isEmpty()){
+				// rules becoming empty means we need to submit
+				// the previous rules and reset.
+				submit_buffer(LexerTable.resolve(matching_rules));
 			}
 
-			//NOTE: purposefully outside an else branch,
-			//      some rules are finished immediately
-			if(current_rule != null
-			&& current_rule.is_finished(buffer.toString())){
-				submit_buffer(current_rule.produces());
-				current_rule = null;
-			}
+			//update rules
+			matching_rules = new_rules;
 
 		}
 	}
@@ -109,10 +107,9 @@ public class Lexer{
 		}
 
 		// if we don't do this we risk skipping the last one!
-		if(current_rule != null){
-			current_rule.force_finish(buffer.toString());
-			submit_buffer(current_rule.produces());
-			current_rule = null;
+		if(!matching_rules.isEmpty()){
+			submit_buffer(LexerTable.resolve(matching_rules));
+			matching_rules.clear();
 		}
 
 		return tokens;

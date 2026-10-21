@@ -120,7 +120,48 @@ final public class Reader{
 		if(pairing_brace != null){
 			throw new BraceMismatchException(null, curr_token.type());
 		}
-		return Expr.string_to_value(curr_token.str());
+		//TODO: we should never try to convert a string to a value,
+		//      the reader deals with tokens!
+		//      so instead we want a map
+//		return Expr.string_to_value(curr_token.str());
+		return switch(curr_token.type()){
+			//TODO:
+			case WHITESPACE -> null;
+			case SEPARATOR -> null;
+			case SEPARATOR_COMMA -> null;
+			case SEPARATOR_SEMICOLON -> null;
+			case PARENS_OPEN -> null;
+			case PARENS_CLOSE -> null;
+			case BRACKET_OPEN -> null;
+			case BRACKET_CLOSE -> null;
+			case BRACE_OPEN -> null;
+			case BRACE_CLOSE -> null;
+			case COMMENT_LINE -> null;
+			case COMMENT_BLOCK -> null;
+			case COMMENT_FORM -> null;
+			case OPERATOR_ADD -> null;
+			case OPERATOR_SUB -> null;
+			case OPERATOR_MUL -> null;
+			case OPERATOR_DIV -> null;
+			case OPERATOR_MOD -> null;
+			case OPERATOR_AND -> null;
+			case OPERATOR_OR -> null;
+			case OPERATOR_NOT -> null;
+			case OPERATOR_GT -> null;
+			case OPERATOR_GTE -> null;
+			case OPERATOR_LT -> null;
+			case OPERATOR_LTE -> null;
+			case OPERATOR_EQ -> null;
+			case OPERATOR_NEQ -> null;
+			case CHAR -> null;
+			case STRING -> null;
+			case INT -> null;
+			case FLOAT -> null;
+			case TRUE -> null;
+			case FALSE -> null;
+			case NULL -> null;
+			case SYMBOL -> null;
+		};
 	}
 
 }
