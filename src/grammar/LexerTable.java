@@ -1,12 +1,11 @@
 package grammar;
 
+import exceptions.SyntaxErrorException;
+import jdk.jshell.spi.ExecutionControl;
 import tokenization.Token;
 import tokenization.TokenType;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashSet;
-import java.util.List;
+import java.util.*;
 
 public class LexerTable{
 
@@ -22,7 +21,7 @@ public class LexerTable{
 	}
 
 	record StaticRule(TokenType emits, String symbol) implements Rule{}
-	record SymbolRule(TokenType emits, String[] from, String[] contains) implements Rule{}
+	record SymbolRule(TokenType emits, Set<String> from, Set<String> contains) implements Rule{}
 	record FunctionRule(TokenType emits) implements Rule{}
 	record RangeRule(
 		TokenType emits,
@@ -32,9 +31,10 @@ public class LexerTable{
 		boolean nests
 	) implements Rule{}
 
+	record PatternPart(Set<String> allowed, boolean many){}
 	record PatternRule(
 		TokenType emits,
-		ArrayList<String[]> pattern
+		ArrayList<PatternPart> pattern
 	) implements Rule{}
 
 	record NumericRule(
@@ -49,11 +49,11 @@ public class LexerTable{
 
 	static HashSet<Rule> rules;
 
-	static final String[] sign;
-	static final String[] digits;
-	static final String[] letters;
-	static final String[] alnum;
-	static final String[] whitespaces;
+	static final Set<String> sign;
+	static final Set<String> digits;
+	static final Set<String> letters;
+	static final Set<String> alnum;
+	static final Set<String> whitespaces;
 
 	static{
 		var tmp_letters = new HashSet<String>();
@@ -79,13 +79,13 @@ public class LexerTable{
 
 
 		// init charsets
-		whitespaces = new String[]{" ", "\t", "\n", "\r", "\f"};
-		sign        = new String[]{"", "+", "-"};
-		digits      = new String[]{"0", "1", "2", "3", "4", "5", "6", "7", "8", "9"};
-		letters     = tmp_letters.toArray(String[]::new);
+		whitespaces = Set.of(" ", "\t", "\n", "\r", "\f");
+		sign        = Set.of("", "+", "-");
+		digits      = Set.of("0", "1", "2", "3", "4", "5", "6", "7", "8", "9");
+		letters     = Set.copyOf(tmp_letters);
 
-		tmp_letters.addAll(List.of(digits));
-		alnum = Collections.unmodifiableSet(tmp_letters).toArray(String[]::new);
+		tmp_letters.addAll(digits);
+		alnum = Set.copyOf(tmp_letters);
 
 		// rules
 		rules = new HashSet<>();
@@ -158,7 +158,7 @@ public class LexerTable{
 	}
 
 	static public void add_symbol(
-		TokenType emits, String[] from, String[] contains
+		TokenType emits, Set<String> from, Set<String> contains
 	){
 		rules.add(new SymbolRule(emits, from, contains));
 	}
@@ -176,18 +176,18 @@ public class LexerTable{
 	}
 
 	static public void add_pattern(TokenType emits, String ...pattern){
-		var pattern_arr = new ArrayList<String[]>();
+		var pattern_arr = new ArrayList<PatternPart>();
 		for(var part : pattern){
-			final var part_arr = switch(part){
-				case "@sign"        -> sign;
-				case "@digits"      -> digits;
-				case "@letters"     -> letters;
-				case "@alnum"       -> alnum;
-				case "@whitespaces" -> whitespaces;
-				default -> new String[]{part};
+			final var pattern_part = switch(part){
+				case "@sign"        -> new PatternPart(sign,        true);
+				case "@digits"      -> new PatternPart(digits,      true);
+				case "@letters"     -> new PatternPart(letters,     true);
+				case "@alnum"       -> new PatternPart(alnum,       true);
+				case "@whitespaces" -> new PatternPart(whitespaces, true);
+				default -> new PatternPart(
+					(HashSet<String>) Set.of(part), false);
 			};
-			pattern_arr.add(part_arr);
-
+			pattern_arr.add(pattern_part);
 		}
 		rules.add(new PatternRule(emits, pattern_arr));
 	}
@@ -196,27 +196,96 @@ public class LexerTable{
 		//TODO:
 	}
 
-//	static public void rule_matches(Rule rule, String str){
-//		switch(rule){
-//			case NumericRule _ -> {}
-//			case StaticRule _ -> {}
-//			case SymbolRule _ -> {}
-//			case FunctionRule _ -> {}
-//			case PatternRule _ -> {}
-//			case RangeRule _ -> {}
-//		}
-//	}
+	static private boolean pattern_matches(ArrayList<PatternPart> pattern, String str){
+		int parts_checked = -1;
+		int part_idx = 0;
+		int i = 0;
+
+		while(i < str.length()){
+			final var curr_char = str.substring(i, 1);
+			final var curr_part = pattern.get(part_idx);
+
+			if(curr_part.allowed().contains(curr_char)){
+				parts_checked = part_idx;
+				i++; //next char
+				if(!curr_part.many()){
+					// only one of this allowed,
+					// forcefully advance to the next part
+					part_idx++;
+					continue;
+				}
+			}else{
+				if(parts_checked < part_idx) return false;
+				//advance to next part and check again
+				part_idx++;
+			}
+		}
+		return true;
+	}
+
+	static private boolean range_matches(RangeRule rule, String str){
+		if(!str.startsWith(rule.from())) return false;
+		if(!str.endsWith(rule.until())) return false;
+
+		//check unescaped
+		final var escape_char = rule.escape_char();
+		final var escaped = new StringBuilder();
+		for(int i = 0; i < str.length(); i++){
+			final var curr_char = str.substring(i, 1);
+			if(curr_char.equals(escape_char)){
+				i++; //escape next char
+			}else{
+				escaped.append(curr_char);
+			}
+		}
+		return escaped.toString().endsWith(rule.until());
+	}
+
+	static public boolean rule_matches(Rule rule, String str){
+		return switch(rule){
+			case StaticRule r   -> r.symbol().equals(str);
+			case RangeRule r    -> range_matches(r, str);
+			case PatternRule r  -> pattern_matches(r.pattern(), str);
+			case SymbolRule r   -> {
+				for(var f : r.from()){
+					if(str.startsWith(f)) yield true;
+				}
+				yield false;
+			}
+			case FunctionRule _,  NumericRule _  ->
+				throw new SyntaxErrorException("Not implemented"); // TODO:
+		};
+	}
 
 	static public ArrayList<Rule> matching_rules(String str){
 		//given a string, outputs a list of which rules match it
-		//TODO:
-		return new ArrayList<>(){};
+		var matched_rules = new ArrayList<Rule>();
+
+		for(var rule : rules){
+			if(rule_matches(rule, str)){
+				matched_rules.add(rule);
+			}
+		}
+
+		return matched_rules;
 	}
 
-	static public TokenType resolve(ArrayList<Rule> rules){
+	static public TokenType resolve(ArrayList<Rule> rules, String str){
 		//given a set of rules, resolve which one wins
-		//TODO:
-		return TokenType.WHITESPACE;
+
+		//TODO: is this even necessesary?
+		final var filtered_rules = new ArrayList<Rule>();
+		for(var rule : rules){
+			if(rule_matches(rule, str)){
+				filtered_rules.add(rule);
+			}
+		}
+
+		//TODO: sort priority
+		// longest match should win first (falser > false, if > i)
+		// some sort of priority otherwise..
+
+		return filtered_rules.getFirst().emits();
 
 	}
 

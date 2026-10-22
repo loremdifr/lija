@@ -16,7 +16,7 @@ import static grammar.Expr.*;
 public enum LexicalRule{
 
 	//whitespce
-	WHITESPACE(WHITESPACES, TokenType.WHITESPACE),
+//	WHITESPACE(WHITESPACES, TokenType.WHITESPACE),
 
 	//token separators
 	SEPARATOR_COMMA     (",", TokenType.SEPARATOR_COMMA    ),
@@ -27,7 +27,7 @@ public enum LexicalRule{
 	//comments
 	COMMENT_LINE ("//", "\n",        TokenType.COMMENT_LINE),
 	COMMENT_BLOCK("/*", "*/",        TokenType.COMMENT_BLOCK, true),
-	COMMENT_FORM ("/#", WHITESPACES, TokenType.COMMENT_FORM),
+//	COMMENT_FORM ("/#", WHITESPACES, TokenType.COMMENT_FORM),
 
 	//enclosers
 	PARENS_OPEN   ("(", TokenType.PARENS_OPEN  ),
@@ -61,28 +61,28 @@ public enum LexicalRule{
 	CHAR   ("'",  "'",  "\\'",    TokenType.CHAR,   true),
 
 	//int
-	INT(
-		new String[]{"+","-","0","1","2","3","4","5","6","7","8","9","0"},
-		DIGITS, WHITESPACES, TokenType.INT),
+//	INT(
+//		new String[]{"+","-","0","1","2","3","4","5","6","7","8","9","0"},
+//		DIGITS, WHITESPACES, TokenType.INT),
 
-	//float
-	FLOAT(
-		new String[]{".","+","-","0","1","2","3","4","5","6","7","8","9","0"},
-		new String[]{".","0","1","2","3","4","5","6","7","8","9","0"},
-		new String[]{"."},
-		new String[]{"f"},
-		WHITESPACES,
-		TokenType.FLOAT),
+//	//float
+//	FLOAT(
+//		new String[]{".","+","-","0","1","2","3","4","5","6","7","8","9","0"},
+//		new String[]{".","0","1","2","3","4","5","6","7","8","9","0"},
+//		new String[]{"."},
+//		new String[]{"f"},
+//		WHITESPACES,
+//		TokenType.FLOAT),
 
 	//symbol
-	SYMBOL(
-		LETTERS,
-		ALPHANUM,
-		new String[]{},
-		WHITESPACES,
-		new String[]{},
-		TokenType.SYMBOL),
-
+//	SYMBOL(
+//		LETTERS,
+//		ALPHANUM,
+//		new String[]{},
+//		WHITESPACES,
+//		new String[]{},
+//		TokenType.SYMBOL),
+//
 	;
 
 	private final String[] from;

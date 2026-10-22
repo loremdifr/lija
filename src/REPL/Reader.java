@@ -3,9 +3,11 @@ package REPL;
 import exceptions.BraceMismatchException;
 import exceptions.SyntaxErrorException;
 import grammar.Expr;
+import grammar.Operator;
 import grammar.SyntacticRule;
 import tokenization.*;
 import values.*;
+import static values.Value.*;
 
 import java.util.*;
 
@@ -35,6 +37,8 @@ final public class Reader{
 	static public ArrayList<Value> parse_string(
 		String str, int token_line_offset
 	) throws SyntaxErrorException {
+
+		//TODO: decouple lexer from parser
 		token_index = 0;
 		tokens      = new Lexer(str, token_line_offset).tokenize();
 
@@ -43,7 +47,10 @@ final public class Reader{
 		while(token_index < tokens.size()){
 			values_list.add(read_form());
 		}
+		//filter the nulls
+		values_list.removeIf(Objects::isNull);
 		return values_list;
+
 	}
 
 	static private Token next()
@@ -125,42 +132,49 @@ final public class Reader{
 		//      so instead we want a map
 //		return Expr.string_to_value(curr_token.str());
 		return switch(curr_token.type()){
-			//TODO:
+			//TODO: do we just ignore these?
 			case WHITESPACE -> null;
+			case COMMENT_LINE -> null;
+			case COMMENT_BLOCK -> null;
+			case COMMENT_FORM -> null;
 			case SEPARATOR -> null;
 			case SEPARATOR_COMMA -> null;
 			case SEPARATOR_SEMICOLON -> null;
+
+			//braces
+			//TODO: these are syntax errors here no?
 			case PARENS_OPEN -> null;
 			case PARENS_CLOSE -> null;
 			case BRACKET_OPEN -> null;
 			case BRACKET_CLOSE -> null;
 			case BRACE_OPEN -> null;
 			case BRACE_CLOSE -> null;
-			case COMMENT_LINE -> null;
-			case COMMENT_BLOCK -> null;
-			case COMMENT_FORM -> null;
-			case OPERATOR_ADD -> null;
-			case OPERATOR_SUB -> null;
-			case OPERATOR_MUL -> null;
-			case OPERATOR_DIV -> null;
-			case OPERATOR_MOD -> null;
-			case OPERATOR_AND -> null;
-			case OPERATOR_OR -> null;
-			case OPERATOR_NOT -> null;
-			case OPERATOR_GT -> null;
-			case OPERATOR_GTE -> null;
-			case OPERATOR_LT -> null;
-			case OPERATOR_LTE -> null;
-			case OPERATOR_EQ -> null;
-			case OPERATOR_NEQ -> null;
-			case CHAR -> null;
-			case STRING -> null;
-			case INT -> null;
-			case FLOAT -> null;
-			case TRUE -> null;
-			case FALSE -> null;
-			case NULL -> null;
-			case SYMBOL -> null;
+
+			//operators
+			case OPERATOR_ADD -> new OperatorValue(Operator.ADD);
+			case OPERATOR_SUB -> new OperatorValue(Operator.SUBTRACT);
+			case OPERATOR_MUL -> new OperatorValue(Operator.MULTIPLY);
+			case OPERATOR_DIV -> new OperatorValue(Operator.DIVIDE);
+			case OPERATOR_MOD -> new OperatorValue(Operator.MODULO);
+			case OPERATOR_AND -> new OperatorValue(Operator.AND);
+			case OPERATOR_OR -> new OperatorValue(Operator.OR);
+			case OPERATOR_NOT -> new OperatorValue(Operator.NOT);
+			case OPERATOR_GT -> new OperatorValue(Operator.IS_GREATER);
+			case OPERATOR_GTE -> new OperatorValue(Operator.IS_GREATER_OR_EQUAL);
+			case OPERATOR_LT -> new OperatorValue(Operator.IS_LESS);
+			case OPERATOR_LTE -> new OperatorValue(Operator.IS_LESS_OR_EQUAL);
+			case OPERATOR_EQ -> new OperatorValue(Operator.IS_EQUAL);
+			case OPERATOR_NEQ -> new OperatorValue(Operator.IS_NOT_EQUAL);
+
+			//literals
+			case CHAR -> null; //new CharValue(curr_token.str()); //TODO:
+			case STRING -> new StringValue(curr_token.str());
+			case INT -> new IntValue(curr_token.str());
+			case FLOAT -> new FloatValue(curr_token.str());
+			case TRUE -> new BoolValue(true);
+			case FALSE -> new BoolValue(false);
+			case NULL -> new NullValue();
+			case SYMBOL -> new SymbolValue(curr_token.str());
 		};
 	}
 

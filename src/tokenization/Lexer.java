@@ -12,7 +12,7 @@ public class Lexer{
 	final private ArrayList<String> lines;
 
 	//tokens
-	final private StringBuilder buffer; //content of the currently parsed token
+	private String buffer; //content of the currently parsed token
 	final private ArrayList<Token> tokens;
 
 	private int current_line;
@@ -35,7 +35,7 @@ public class Lexer{
 		this.curr_pos     = 0;
 		this.token_line   = 0;
 		this.token_pos    = 0;
-		this.buffer       = new StringBuilder();
+		this.buffer       = "";
 		this.tokens       = new ArrayList<>();
 		this.matching_rules = new ArrayList<>();
 
@@ -60,12 +60,12 @@ public class Lexer{
 		if(buffer.isEmpty()) return;
 
 		tokens.add(new Token(
-			buffer.toString(),
+			buffer,
 			token_type,
 			get_span_from_buffer()
 		));
 
-		buffer.setLength(0); //Reset buffer
+		buffer = "";
 		token_line = current_line;
 		token_pos = curr_pos;
 	}
@@ -75,19 +75,19 @@ public class Lexer{
 		while(curr_pos < length){
 			//TODO: this should probably be by codepoint instead
 			var curr_char = line.charAt(curr_pos);
-			buffer.append(curr_char);
 			curr_pos++;
 
-			final var new_rules = LexerTable.matching_rules(buffer);
+			final var new_buffer = buffer + curr_char;
+			final var new_rules = LexerTable.matching_rules(new_buffer);
+
 			if(new_rules.isEmpty() && !matching_rules.isEmpty()){
 				// rules becoming empty means we need to submit
-				// the previous rules and reset.
-				submit_buffer(LexerTable.resolve(matching_rules));
+				// the previous buffer and reset.
+				submit_buffer(LexerTable.resolve(matching_rules, buffer));
 			}
 
-			//update rules
-			matching_rules = new_rules;
-
+			buffer = new_buffer;        //update buffer
+			matching_rules = new_rules; //update rules
 		}
 	}
 
