@@ -31,7 +31,13 @@ public class LexerTable{
 		boolean nests
 	) implements Rule{}
 
-	record PatternPart(Set<String> allowed, boolean many){}
+	record PatternPart(Set<String> allowed, boolean many, boolean optional){
+		PatternPart(Set<String> allowed, boolean many){
+			final var cleaned_allowed = new HashSet<>(allowed);
+			cleaned_allowed.remove("");
+			this(cleaned_allowed, many, allowed.contains(""));
+		}
+	}
 	record PatternRule(
 		TokenType emits,
 		ArrayList<PatternPart> pattern
@@ -184,8 +190,7 @@ public class LexerTable{
 				case "@letters"     -> new PatternPart(letters,     true);
 				case "@alnum"       -> new PatternPart(alnum,       true);
 				case "@whitespaces" -> new PatternPart(whitespaces, true);
-				default -> new PatternPart(
-					(HashSet<String>) Set.of(part), false);
+				default -> new PatternPart(Set.of(part), false);
 			};
 			pattern_arr.add(pattern_part);
 		}
@@ -201,12 +206,22 @@ public class LexerTable{
 		int part_idx = 0;
 		int i = 0;
 
+		//TODO: fail if the entire pattern doesn't match!
+		//      for example 123 should NOT be float,
+		//      it should only be float once a . appears (because that part
+		//      is NOT optional)
+
 		while(i < str.length()){
-			final var curr_char = str.substring(i, 1);
+
+			//ensure that if the str stops fitting the pattern, we exit
+			if(part_idx >= pattern.size()) return false;
+
+			final var curr_char = str.substring(i, i+1);
 			final var curr_part = pattern.get(part_idx);
 
 			if(curr_part.allowed().contains(curr_char)){
-				parts_checked = part_idx;
+//				parts_checked = part_idx;
+				parts_checked++;
 				i++; //next char
 				if(!curr_part.many()){
 					// only one of this allowed,
@@ -215,23 +230,33 @@ public class LexerTable{
 					continue;
 				}
 			}else{
-				if(parts_checked < part_idx) return false;
+				if(!curr_part.optional() && parts_checked < part_idx){
+					//if the part is not optional, fail the match
+					return false;
+				}
+
 				//advance to next part and check again
 				part_idx++;
 			}
 		}
-		return true;
+
+		return parts_checked >= pattern.size();
 	}
 
 	static private boolean range_matches(RangeRule rule, String str){
-		if(!str.startsWith(rule.from())) return false;
-		if(!str.endsWith(rule.until())) return false;
+		final var from  = rule.from();
+		final var until = rule.until();
+
+		// check length becuase otherwise a single quote matches as a string
+		if(str.length() < from.length() + until.length()) return false;
+		if(!str.startsWith(from)) return false;
+		if(!str.endsWith(until)) return false;
 
 		//check unescaped
 		final var escape_char = rule.escape_char();
 		final var escaped = new StringBuilder();
 		for(int i = 0; i < str.length(); i++){
-			final var curr_char = str.substring(i, 1);
+			final var curr_char = str.substring(i, i+1);
 			if(curr_char.equals(escape_char)){
 				i++; //escape next char
 			}else{
@@ -274,18 +299,19 @@ public class LexerTable{
 		//given a set of rules, resolve which one wins
 
 		//TODO: is this even necessesary?
-		final var filtered_rules = new ArrayList<Rule>();
-		for(var rule : rules){
-			if(rule_matches(rule, str)){
-				filtered_rules.add(rule);
-			}
-		}
+//		final var filtered_rules = new ArrayList<Rule>();
+//		for(var rule : rules){
+//			if(rule_matches(rule, str)){
+//				filtered_rules.add(rule);
+//			}
+//		}
 
 		//TODO: sort priority
 		// longest match should win first (falser > false, if > i)
 		// some sort of priority otherwise..
 
-		return filtered_rules.getFirst().emits();
+//		return filtered_rules.getFirst().emits();
+		return rules.getFirst().emits();
 
 	}
 

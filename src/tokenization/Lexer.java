@@ -108,7 +108,7 @@ public class Lexer{
 
 		// if we don't do this we risk skipping the last one!
 		if(!matching_rules.isEmpty()){
-			submit_buffer(LexerTable.resolve(matching_rules));
+			submit_buffer(LexerTable.resolve(matching_rules, buffer));
 			matching_rules.clear();
 		}
 
