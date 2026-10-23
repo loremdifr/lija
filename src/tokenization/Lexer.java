@@ -8,7 +8,7 @@ import java.util.*;
 
 public class Lexer{
 
-	private ArrayList<Rule> matching_rules;
+	private HashMap<TokenType, Integer> matching_rules;
 	final private ArrayList<String> lines;
 
 	//tokens
@@ -37,7 +37,7 @@ public class Lexer{
 		this.token_pos    = 0;
 		this.buffer       = "";
 		this.tokens       = new ArrayList<>();
-		this.matching_rules = new ArrayList<>();
+		this.matching_rules = new HashMap<>();
 
 		//TODO: we want commas and semicolons to be optional,
 		//      but when they're used they're checked:
@@ -83,7 +83,7 @@ public class Lexer{
 			if(new_rules.isEmpty() && !matching_rules.isEmpty()){
 				// rules becoming empty means we need to submit
 				// the previous buffer and reset.
-				submit_buffer(LexerTable.resolve(matching_rules, buffer));
+				submit_buffer(LexerTable.resolve(matching_rules));
 			}
 
 			buffer = new_buffer;        //update buffer
@@ -108,7 +108,7 @@ public class Lexer{
 
 		// if we don't do this we risk skipping the last one!
 		if(!matching_rules.isEmpty()){
-			submit_buffer(LexerTable.resolve(matching_rules, buffer));
+			submit_buffer(LexerTable.resolve(matching_rules));
 			matching_rules.clear();
 		}
 

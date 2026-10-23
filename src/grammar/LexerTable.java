@@ -1,9 +1,8 @@
 package grammar;
 
 import exceptions.SyntaxErrorException;
-import jdk.jshell.spi.ExecutionControl;
-import tokenization.Token;
 import tokenization.TokenType;
+
 
 import java.util.*;
 
@@ -201,7 +200,7 @@ public class LexerTable{
 		//TODO:
 	}
 
-	static private boolean pattern_matches(ArrayList<PatternPart> pattern, String str){
+	static private int pattern_matches(ArrayList<PatternPart> pattern, String str){
 		int parts_checked = -1;
 		int part_idx = 0;
 		int i = 0;
@@ -214,7 +213,7 @@ public class LexerTable{
 		while(i < str.length()){
 
 			//ensure that if the str stops fitting the pattern, we exit
-			if(part_idx >= pattern.size()) return false;
+			if(part_idx >= pattern.size()) return 0;
 
 			final var curr_char = str.substring(i, i+1);
 			final var curr_part = pattern.get(part_idx);
@@ -232,7 +231,7 @@ public class LexerTable{
 			}else{
 				if(!curr_part.optional() && parts_checked < part_idx){
 					//if the part is not optional, fail the match
-					return false;
+					return 0;
 				}
 
 				//advance to next part and check again
@@ -240,17 +239,17 @@ public class LexerTable{
 			}
 		}
 
-		return parts_checked >= pattern.size();
+		return parts_checked >= pattern.size() ? str.length() : 0;
 	}
 
-	static private boolean range_matches(RangeRule rule, String str){
+	static private int range_matches(RangeRule rule, String str){
 		final var from  = rule.from();
 		final var until = rule.until();
 
 		// check length becuase otherwise a single quote matches as a string
-		if(str.length() < from.length() + until.length()) return false;
-		if(!str.startsWith(from)) return false;
-		if(!str.endsWith(until)) return false;
+		if(str.length() < from.length() + until.length()) return 0;
+		if(!str.startsWith(from)) return 0;
+		if(!str.endsWith(until)) return 0;
 
 		//check unescaped
 		final var escape_char = rule.escape_char();
@@ -263,39 +262,64 @@ public class LexerTable{
 				escaped.append(curr_char);
 			}
 		}
-		return escaped.toString().endsWith(rule.until());
+		return escaped.toString().endsWith(rule.until()) ? str.length() : 0;
 	}
 
-	static public boolean rule_matches(Rule rule, String str){
-		return switch(rule){
-			case StaticRule r   -> r.symbol().equals(str);
-			case RangeRule r    -> range_matches(r, str);
-			case PatternRule r  -> pattern_matches(r.pattern(), str);
-			case SymbolRule r   -> {
-				for(var f : r.from()){
-					if(str.startsWith(f)) yield true;
-				}
-				yield false;
+	static private int symbol_matches(SymbolRule rule, String str){
+		for(var f : rule.from()){
+			//check starts with any of the options
+			if(!str.startsWith(f)) continue;
+
+			//remove the starter, check all other
+			final var other_chars = str.replaceFirst(f, "");
+			for(int i = 0; i < other_chars.length(); i++){
+				final var curr_char = other_chars.substring(i, i+1);
+				if(!rule.contains().contains(curr_char)) return 0;
 			}
+
+			//all characters pass
+			return str.length();
+		}
+
+		//did not start with anything expected
+		return 0;
+	}
+
+	static private int rule_matches(Rule rule, String str){
+		return switch(rule){
+			case StaticRule  r -> r.symbol().equals(str) ? str.length() : 0;
+			case RangeRule   r -> range_matches(r, str);
+			case PatternRule r -> pattern_matches(r.pattern(), str);
+			case SymbolRule  r -> symbol_matches(r, str);
 			case FunctionRule _,  NumericRule _  ->
 				throw new SyntaxErrorException("Not implemented"); // TODO:
 		};
 	}
 
-	static public ArrayList<Rule> matching_rules(String str){
-		//given a string, outputs a list of which rules match it
-		var matched_rules = new ArrayList<Rule>();
+	static public HashMap<TokenType, Integer> matching_rules(String str){
+		// given a string, outputs a list of which rules match it
+		// (and how many chars they match)
+
+		var matched_rules = new HashMap<TokenType, Integer>();
 
 		for(var rule : rules){
-			if(rule_matches(rule, str)){
-				matched_rules.add(rule);
+			final var matched_chars = rule_matches(rule, str);
+			if(matched_chars > 0){
+				final var prev_chars = matched_rules.getOrDefault(rule.emits(), 0);
+				matched_rules.put(
+					rule.emits(),
+					matched_chars > prev_chars
+						? matched_chars
+						: prev_chars
+				);
 			}
 		}
 
 		return matched_rules;
 	}
 
-	static public TokenType resolve(ArrayList<Rule> rules, String str){
+	static public TokenType resolve(HashMap<TokenType, Integer> matched_rules)
+	throws NullPointerException{
 		//given a set of rules, resolve which one wins
 
 		//TODO: is this even necessesary?
@@ -306,12 +330,18 @@ public class LexerTable{
 //			}
 //		}
 
-		//TODO: sort priority
-		// longest match should win first (falser > false, if > i)
-		// some sort of priority otherwise..
+		// M A X I M A L    M U N C H
+		Map.Entry<TokenType, Integer> winner = null;
+
+		for(var entry : matched_rules.entrySet()){
+			if(winner == null || winner.getValue() < entry.getValue()){
+				winner = entry;
+			}
+		}
+		return Objects.requireNonNull(winner).getKey();
 
 //		return filtered_rules.getFirst().emits();
-		return rules.getFirst().emits();
+//		return rules.getFirst().emits();
 
 	}
 
