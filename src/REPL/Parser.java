@@ -2,7 +2,6 @@ package REPL;
 
 import exceptions.BraceMismatchException;
 import exceptions.SyntaxErrorException;
-import grammar.Expr;
 import grammar.Operator;
 import grammar.SyntacticRule;
 import tokenization.*;
@@ -11,7 +10,7 @@ import static values.Value.*;
 
 import java.util.*;
 
-final public class Reader{
+final public class Parser{
 
 	static private List<Token> tokens;
 	static private int token_index;
@@ -19,12 +18,12 @@ final public class Reader{
 	static private final Map<Value, SourceSpan> source_map;
 
 	static {
-		source_map = new WeakHashMap<>();
-		tokens = new ArrayList<>();
+		source_map  = new WeakHashMap<>();
+		tokens      = new ArrayList<>();
 		token_index = 0;
 	}
 
-	private Reader(){ throw new UnsupportedOperationException(); }
+	private Parser(){ throw new UnsupportedOperationException(); }
 
 	static public Token get_last_token(){
 		return tokens.get(Math.max(token_index - 1, 0));
@@ -34,13 +33,9 @@ final public class Reader{
 		return source_map.get(val);
 	}
 
-	static public ArrayList<Value> parse_string(
-		String str, int token_line_offset
-	) throws SyntaxErrorException {
-
-		//TODO: decouple lexer from parser
+	static public ArrayList<Value> parse_tokens(ArrayList<Token> tokens){
+		Parser.tokens = tokens;
 		token_index = 0;
-		tokens      = new Lexer(str, token_line_offset).tokenize();
 
 		//parse tokens
 		final var values_list = new ArrayList<Value>();
@@ -50,7 +45,6 @@ final public class Reader{
 		//filter the nulls
 		values_list.removeIf(Objects::isNull);
 		return values_list;
-
 	}
 
 	static private Token next()

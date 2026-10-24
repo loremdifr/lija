@@ -2,12 +2,13 @@ package namespaces;
 
 import REPL.Env;
 import REPL.Evaluator;
-import REPL.Reader;
+import REPL.Parser;
 import etc.ContainerType;
 import exceptions.ArgumentCountMismatchException;
 import exceptions.ReadFileErrorException;
 import exceptions.TypeMismatchException;
 import grammar.Expr;
+import tokenization.Lexer;
 import values.*;
 import values.Value.*;
 
@@ -86,9 +87,10 @@ public class Core extends BaseNamespace{
 		final var first_arg = fn_args[0];
 		if(first_arg instanceof StringValue str){
 			//unpack string
-			final var parsed_ast = Reader.parse_string(
-				str.value(), 0
-			);
+			final var tokens = new Lexer(str.value(), 0).tokenize();
+			final var parsed_ast = Parser.parse_tokens(tokens);
+			//TODO: what about the checker? should it check here?
+
 			//it's possible the string is empty or only full of comments:
 			return parsed_ast.isEmpty()
 				? new NullValue()

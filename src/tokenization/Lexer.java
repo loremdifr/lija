@@ -1,14 +1,12 @@
 package tokenization;
 
 import grammar.LexerTable;
-//import grammar.LexicalRule;
-import static grammar.LexerTable.*;
 
 import java.util.*;
 
 public class Lexer{
 
-	private HashMap<TokenType, Integer> matching_rules;
+	private ArrayList<TokenType> matching_rules;
 	final private ArrayList<String> lines;
 
 	//tokens
@@ -31,13 +29,13 @@ public class Lexer{
 		this.lines = new ArrayList<>(
 			Arrays.stream(input.split("\n")).toList()
 		);
-		this.current_line = 0;
-		this.curr_pos     = 0;
-		this.token_line   = 0;
-		this.token_pos    = 0;
-		this.buffer       = "";
-		this.tokens       = new ArrayList<>();
-		this.matching_rules = new HashMap<>();
+		this.current_line   = 0;
+		this.curr_pos       = 0;
+		this.token_line     = 0;
+		this.token_pos      = 0;
+		this.buffer         = "";
+		this.tokens         = new ArrayList<>();
+		this.matching_rules = new ArrayList<>();
 
 		//TODO: we want commas and semicolons to be optional,
 		//      but when they're used they're checked:
@@ -65,9 +63,9 @@ public class Lexer{
 			get_span_from_buffer()
 		));
 
-		buffer = "";
+		buffer     = "";
 		token_line = current_line;
-		token_pos = curr_pos;
+		token_pos  = curr_pos;
 	}
 
 	private void tokenize_line(String line){
@@ -83,11 +81,15 @@ public class Lexer{
 			if(new_rules.isEmpty() && !matching_rules.isEmpty()){
 				// rules becoming empty means we need to submit
 				// the previous buffer and reset.
-				submit_buffer(LexerTable.resolve(matching_rules));
+				submit_buffer(LexerTable.resolve(buffer));
+				//we have to go back and re add the char, and test that one!
+				buffer += curr_char;
+				matching_rules = LexerTable.matching_rules(buffer);
+			}else{
+				buffer = new_buffer;
+				matching_rules = new_rules;
 			}
 
-			buffer = new_buffer;        //update buffer
-			matching_rules = new_rules; //update rules
 		}
 	}
 
@@ -101,6 +103,8 @@ public class Lexer{
 
 			// NOTE: the linebreak got eaten by the split, so we add it back
 			//       because we use it to stop a comment!
+			//       nice side-effect: avoids dealing with EOF,
+			//       because last line always ends in \n
 			final var line = lines.removeFirst() + '\n';
 			tokenize_line(line);
 			current_line++;
@@ -108,7 +112,7 @@ public class Lexer{
 
 		// if we don't do this we risk skipping the last one!
 		if(!matching_rules.isEmpty()){
-			submit_buffer(LexerTable.resolve(matching_rules));
+			submit_buffer(LexerTable.resolve(buffer));
 			matching_rules.clear();
 		}
 

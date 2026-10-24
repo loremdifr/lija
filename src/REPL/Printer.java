@@ -33,7 +33,7 @@ final public class Printer{
 		//check if the evaluator stack is empty
 		//otherwise check if the reader stack is empty
 		final var top_stack_frame   = Evaluator.top_stack_frame();
-		final var reader_last_token = Reader.get_last_token();
+		final var reader_last_token = Parser.get_last_token();
 		final var source_span       = top_stack_frame == null
 			? reader_last_token.span() : top_stack_frame;
 

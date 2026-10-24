@@ -44,4 +44,11 @@ public enum TokenType{
 	FALSE,
 	NULL,
 	SYMBOL,
+	;
+
+
+	static public String to_string(TokenType token_type){
+		//TODO:
+		return "//TODO:";
+	}
 }

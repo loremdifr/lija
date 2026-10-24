@@ -70,7 +70,8 @@ final public class Evaluator{
 
 	static private void push_stack_frame(Value ast){
 		//TODO: try catch
-		final var frame = Reader.get_source_span(ast);
+		//TODO: why parser here? can we decouple?
+		final var frame = Parser.get_source_span(ast);
 		stack_trace.push(frame);
 
 	}

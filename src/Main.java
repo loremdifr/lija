@@ -1,6 +1,7 @@
 import REPL.*;
 import exceptions.BaseException;
 import namespaces.Core;
+import tokenization.Lexer;
 import values.FunctionValue;
 import values.Value;
 
@@ -63,19 +64,33 @@ public class Main{
 
 	public static void read_eval_print(String in, Env repl_env, int line_offset){
 		try{
-			var ast = Reader.parse_string(in, line_offset);
-			var checked_ast = ast.stream().map(
+			final var tokens = new Lexer(in, line_offset).tokenize();
+			for(var token : tokens){
+				print_output(token.toString());
+			}
+
+			/*
+			final var ast = Parser.parse_tokens(tokens);
+			//TODO: simplify these by having the checker and evaluator
+			//      loop over the list
+			final var checked_ast = ast.stream().map(
 				lisp_type -> TypeChecker.check(
 					lisp_type, repl_env
 			)).toList();
-			var evaluated_ast = checked_ast.stream().map(
+
+			final var evaluated_ast = checked_ast.stream().map(
 				lisp_type -> Evaluator.evaluate(
 					lisp_type, repl_env
 			)).toList();
+
 			final var out = Printer.print_ast(
 				new ArrayList<>(evaluated_ast)
 			);
+
 			print_output(out);
+
+			//*/
+
 		}catch(BaseException e){
 			Printer.print_exception(source_lines, e);
 			// when lines have exceptions in the repl,
